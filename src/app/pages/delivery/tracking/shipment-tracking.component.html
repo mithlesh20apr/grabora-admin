@@ -1,0 +1,215 @@
+<div class="space-y-6">
+  <!-- Header -->
+  <div>
+    <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Track Shipment</h1>
+    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Track your shipment status and delivery updates</p>
+  </div>
+
+  <!-- Search Section -->
+  <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+    <div class="flex flex-col gap-4 md:flex-row md:items-end">
+      <div class="flex-1">
+        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Search By</label>
+        <select
+          [ngModel]="searchType()"
+          (ngModelChange)="searchType.set($event)"
+          class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+        >
+          <option value="orderId">Order ID</option>
+          <option value="awb">AWB Code</option>
+          <option value="shipmentId">Shipment ID</option>
+        </select>
+      </div>
+      <div class="flex-[2]">
+        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+          {{ searchType() === 'orderId' ? 'Order ID' : searchType() === 'awb' ? 'AWB Code' : 'Shipment ID' }}
+        </label>
+        <input
+          type="text"
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event)"
+          (keyup.enter)="trackShipment()"
+          [placeholder]="searchType() === 'orderId' ? 'Enter Order ID...' : searchType() === 'awb' ? 'Enter AWB Code...' : 'Enter Shipment ID...'"
+          class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-400"
+        />
+      </div>
+      <button
+        (click)="trackShipment()"
+        [disabled]="loading() || !searchQuery()"
+        class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-6 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
+      >
+        @if (loading()) {
+          <div class="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"></div>
+        } @else {
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+          </svg>
+        }
+        Track
+      </button>
+    </div>
+  </div>
+
+  <!-- Error Message -->
+  @if (error()) {
+    <div class="flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-900 dark:bg-red-900/20">
+      <svg class="h-5 w-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+      </svg>
+      <p class="text-sm text-red-800 dark:text-red-300">{{ error() }}</p>
+    </div>
+  }
+
+  <!-- Loading -->
+  @if (loading()) {
+    <div class="flex items-center justify-center py-20">
+      <div class="text-center">
+        <div class="h-12 w-12 mx-auto animate-spin rounded-full border-4 border-gray-200 border-t-blue-600"></div>
+        <p class="mt-4 text-gray-600 dark:text-gray-400">Loading tracking information...</p>
+      </div>
+    </div>
+  }
+
+  <!-- Tracking Data -->
+  @if (trackingData() && !loading()) {
+    <!-- Status Overview -->
+    <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+      <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
+        <!-- Current Status -->
+        <div class="flex-1">
+          <div class="flex items-center gap-4">
+            <div class="flex h-16 w-16 items-center justify-center rounded-full" [ngClass]="getStatusColors().bg">
+              <svg class="h-8 w-8" [ngClass]="getStatusColors().text" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" [attr.d]="getStatusIcon(trackingData()!.currentStatus)"></path>
+              </svg>
+            </div>
+            <div>
+              <p class="text-sm text-gray-500 dark:text-gray-400">Current Status</p>
+              <p class="text-xl font-semibold" [ngClass]="getStatusColors().text">{{ formatStatus(trackingData()!.currentStatus) }}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Shipment Details -->
+        <div class="grid flex-1 grid-cols-2 gap-4 border-t pt-6 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0 dark:border-gray-700">
+          <div>
+            <p class="text-xs uppercase text-gray-500 dark:text-gray-400">AWB Code</p>
+            <p class="mt-1 font-mono text-sm font-medium text-gray-900 dark:text-white">{{ trackingData()!.awbCode || '-' }}</p>
+          </div>
+          <div>
+            <p class="text-xs uppercase text-gray-500 dark:text-gray-400">Courier</p>
+            <p class="mt-1 text-sm font-medium text-gray-900 dark:text-white">{{ trackingData()!.courierName || '-' }}</p>
+          </div>
+          <div>
+            <p class="text-xs uppercase text-gray-500 dark:text-gray-400">Order ID</p>
+            <a [routerLink]="['/dashboard/orders', trackingData()!.orderId]" class="mt-1 block text-sm font-medium text-blue-600 hover:text-blue-700">
+              {{ trackingData()!.orderId }}
+            </a>
+          </div>
+          @if (trackingData()!.expectedDelivery) {
+            <div>
+              <p class="text-xs uppercase text-gray-500 dark:text-gray-400">Expected Delivery</p>
+              <p class="mt-1 text-sm font-medium text-gray-900 dark:text-white">{{ formatDate(trackingData()!.expectedDelivery) }}</p>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Timeline -->
+    @if (trackingData()!.timeline && trackingData()!.timeline.length > 0) {
+      <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+        <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-6">Tracking Timeline</h2>
+        
+        <div class="relative">
+          <!-- Timeline Line -->
+          <div class="absolute left-4 top-2 bottom-2 w-0.5 bg-gray-200 dark:bg-gray-700"></div>
+          
+          <div class="space-y-6">
+            @for (event of trackingData()!.timeline; track $index; let first = $first) {
+              <div class="relative flex gap-4 pl-10">
+                <!-- Timeline Dot -->
+                <div 
+                  class="absolute left-0 flex h-8 w-8 items-center justify-center rounded-full border-2"
+                  [ngClass]="first ? 'border-blue-600 bg-blue-100 dark:bg-blue-900/50' : 'border-gray-300 bg-white dark:border-gray-600 dark:bg-gray-800'"
+                >
+                  <svg 
+                    class="h-4 w-4" 
+                    [ngClass]="first ? 'text-blue-600' : 'text-gray-400'"
+                    fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                  >
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" [attr.d]="getStatusIcon(event.status)"></path>
+                  </svg>
+                </div>
+                
+                <!-- Event Content -->
+                <div class="flex-1 pb-4">
+                  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between">
+                    <p class="font-medium text-gray-900 dark:text-white">{{ event.status }}</p>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">{{ formatDate(event.timestamp) }}</p>
+                  </div>
+                  @if (event.location) {
+                    <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                      <svg class="inline-block h-4 w-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                      </svg>
+                      {{ event.location }}
+                    </p>
+                  }
+                  @if (event.remarks) {
+                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ event.remarks }}</p>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- Shipment Items -->
+    @if (trackingData()!.items && trackingData()!.items.length > 0) {
+      <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+        <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Package Contents</h2>
+        <div class="divide-y divide-gray-200 dark:divide-gray-700">
+          @for (item of trackingData()!.items; track item.name) {
+            <div class="flex items-center justify-between py-3">
+              <div class="flex items-center gap-3">
+                @if (item.image) {
+                  <img [src]="item.image" [alt]="item.name" class="h-12 w-12 rounded-lg object-cover" />
+                } @else {
+                  <div class="h-12 w-12 rounded-lg bg-gray-100 dark:bg-gray-700 flex items-center justify-center">
+                    <svg class="h-6 w-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+                    </svg>
+                  </div>
+                }
+                <div>
+                  <p class="font-medium text-gray-900 dark:text-white">{{ item.name }}</p>
+                  @if (item.sku) {
+                    <p class="text-xs text-gray-500 dark:text-gray-400">SKU: {{ item.sku }}</p>
+                  }
+                </div>
+              </div>
+              <span class="text-sm text-gray-600 dark:text-gray-400">Qty: {{ item.quantity }}</span>
+            </div>
+          }
+        </div>
+      </div>
+    }
+  }
+
+  <!-- Empty State -->
+  @if (!trackingData() && !loading() && !error()) {
+    <div class="flex flex-col items-center justify-center py-20 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+      <svg class="h-20 w-20 text-gray-300 dark:text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path>
+      </svg>
+      <h3 class="mt-6 text-lg font-medium text-gray-600 dark:text-gray-400">Track Your Shipment</h3>
+      <p class="mt-2 text-sm text-gray-500 dark:text-gray-500 text-center max-w-sm">
+        Enter an Order ID, AWB Code, or Shipment ID above to view real-time tracking information
+      </p>
+    </div>
+  }
+</div>

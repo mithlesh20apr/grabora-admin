@@ -1,0 +1,249 @@
+<div class="space-y-6">
+  <!-- Header Stats -->
+  @if (stats()) {
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8 md:gap-6">
+      <div class="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03]">
+        <div class="text-sm text-gray-500 dark:text-gray-400">Pending</div>
+        <div class="mt-2 text-2xl font-bold text-gray-800 dark:text-white/90">{{ stats().pending | number }}</div>
+      </div>
+      <div class="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03]">
+        <div class="text-sm text-gray-500 dark:text-gray-400">Confirmed</div>
+        <div class="mt-2 text-2xl font-bold text-gray-800 dark:text-white/90">{{ stats().confirmed | number }}</div>
+      </div>
+      <div class="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03]">
+        <div class="text-sm text-gray-500 dark:text-gray-400">Packed</div>
+        <div class="mt-2 text-2xl font-bold text-gray-800 dark:text-white/90">{{ stats().packed | number }}</div>
+      </div>
+      <div class="rounded-2xl border border-indigo-200 bg-indigo-50 p-4 dark:border-indigo-800 dark:bg-indigo-900/20">
+        <div class="text-sm text-indigo-700 dark:text-indigo-400 font-medium">In Transit</div>
+        <div class="mt-2 text-2xl font-bold text-indigo-800 dark:text-indigo-300">{{ stats().inTransit | number }}</div>
+      </div>
+      <div class="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03]">
+        <div class="text-sm text-gray-500 dark:text-gray-400">Shipped</div>
+        <div class="mt-2 text-2xl font-bold text-gray-800 dark:text-white/90">{{ stats().shipped | number }}</div>
+      </div>
+      <div class="rounded-2xl border border-orange-200 bg-orange-50 p-4 dark:border-orange-800 dark:bg-orange-900/20">
+        <div class="text-sm text-orange-700 dark:text-orange-400 font-medium">Out for Delivery</div>
+        <div class="mt-2 text-2xl font-bold text-orange-800 dark:text-orange-300">{{ stats().out_for_delivery | number }}</div>
+      </div>
+      <div class="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03]">
+        <div class="text-sm text-gray-500 dark:text-gray-400">Delivered</div>
+        <div class="mt-2 text-2xl font-bold text-gray-800 dark:text-white/90">{{ stats().delivered | number }}</div>
+      </div>
+      <div class="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03]">
+        <div class="text-sm text-gray-500 dark:text-gray-400">Cancelled</div>
+        <div class="mt-2 text-2xl font-bold text-gray-800 dark:text-white/90">{{ stats().cancelled | number }}</div>
+      </div>
+    </div>
+  }
+
+  <!-- Main Content -->
+  <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+    <!-- Header with Filters -->
+    <div class="border-b border-gray-200 p-4 dark:border-gray-800 sm:p-6">
+      <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 class="text-xl font-semibold text-gray-800 dark:text-white/90">Order Fulfillment Tracking</h2>
+          <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Track and manage order fulfillment status</p>
+        </div>
+      </div>
+
+      <!-- Filters -->
+      <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <!-- Search -->
+        <div>
+          <input
+            type="text"
+            placeholder="Search by Order ID, Customer..."
+            class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm text-gray-900 placeholder-gray-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-400"
+            [value]="searchQuery()"
+            (input)="onSearch($any($event.target).value)"
+          />
+        </div>
+
+        <!-- Status Filter -->
+        <div>
+          <select
+            class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+            [value]="selectedStatus()"
+            (change)="onStatusChange($any($event.target).value)"
+          >
+            <option value="">All Statuses</option>
+            <option value="pending">Pending</option>
+            <option value="confirmed">Confirmed</option>
+            <option value="packed">Packed</option>
+            <option value="packed,shipped,out_for_delivery">In Transit (Packed + Shipped + Out for Delivery)</option>
+            <option value="shipped">Shipped</option>
+            <option value="out_for_delivery">Out for Delivery</option>
+            <option value="delivered">Delivered</option>
+            <option value="cancelled">Cancelled</option>
+            <option value="returned">Returned</option>
+          </select>
+        </div>
+
+        <!-- Payment Status Filter -->
+        <div>
+          <select
+            class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+            [value]="selectedPaymentStatus()"
+            (change)="onPaymentStatusChange($any($event.target).value)"
+          >
+            <option value="">All Payment Status</option>
+            <option value="pending">Pending</option>
+            <option value="paid">Paid</option>
+            <option value="failed">Failed</option>
+            <option value="refunded">Refunded</option>
+            <option value="partially_refunded">Partially Refunded</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Bulk Actions -->
+      @if (selectedOrders().size > 0) {
+        <div class="mt-4 flex items-center gap-3 rounded-lg bg-blue-50 p-3 dark:bg-blue-900/20">
+          <span class="text-sm font-medium text-blue-900 dark:text-blue-300">
+            {{ selectedOrders().size }} order(s) selected
+          </span>
+          <div class="ml-auto flex gap-2">
+            <button
+              (click)="bulkUpdateStatus('packed')"
+              class="rounded-lg bg-yellow-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-yellow-700"
+            >
+              Mark as Packed
+            </button>
+            <button
+              (click)="bulkUpdateStatus('shipped')"
+              class="rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700"
+            >
+              Mark as Shipped
+            </button>
+            <button
+              (click)="bulkUpdateStatus('delivered')"
+              class="rounded-lg bg-green-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-700"
+            >
+              Mark as Delivered
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Orders Table -->
+    <div class="overflow-x-auto">
+      @if (loading()) {
+        <div class="flex items-center justify-center p-12">
+          <div class="h-8 w-8 animate-spin rounded-full border-4 border-gray-200 border-t-blue-600 dark:border-gray-700 dark:border-t-blue-400"></div>
+        </div>
+      } @else if (error()) {
+        <div class="p-12 text-center">
+          <p class="text-red-600 dark:text-red-400">{{ error() }}</p>
+        </div>
+      } @else if (orders().length > 0) {
+        <table class="w-full text-left">
+          <thead class="border-b border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-gray-800/50">
+            <tr>
+              <th class="p-4">
+                <input type="checkbox" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
+              </th>
+              <th class="p-4 text-xs font-medium text-gray-500 dark:text-gray-400">ORDER ID</th>
+              <th class="p-4 text-xs font-medium text-gray-500 dark:text-gray-400">CUSTOMER</th>
+              <th class="p-4 text-xs font-medium text-gray-500 dark:text-gray-400">ITEMS</th>
+              <th class="p-4 text-xs font-medium text-gray-500 dark:text-gray-400">AMOUNT</th>
+              <th class="p-4 text-xs font-medium text-gray-500 dark:text-gray-400">STATUS</th>
+              <th class="p-4 text-xs font-medium text-gray-500 dark:text-gray-400">PAYMENT</th>
+              <th class="p-4 text-xs font-medium text-gray-500 dark:text-gray-400">TRACKING</th>
+              <th class="p-4 text-xs font-medium text-gray-500 dark:text-gray-400">UPDATED</th>
+              <th class="p-4 text-xs font-medium text-gray-500 dark:text-gray-400">ACTIONS</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-200 dark:divide-gray-800">
+            @for (order of orders(); track order._id) {
+              <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/30">
+                <td class="p-4">
+                  <input
+                    type="checkbox"
+                    class="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                    [checked]="selectedOrders().has(order._id || order.orderId)"
+                    (change)="toggleOrderSelection(order._id || order.orderId)"
+                  />
+                </td>
+                <td class="p-4">
+                  <span class="font-medium text-gray-800 dark:text-white/90">{{ order.orderId }}</span>
+                </td>
+                <td class="p-4 text-sm text-gray-600 dark:text-gray-400">
+                  {{ getUserName(order.userId) }}
+                </td>
+                <td class="p-4 text-sm text-gray-600 dark:text-gray-400">
+                  {{ order.items.length || 0 }} item(s)
+                </td>
+                <td class="p-4 text-sm font-medium text-gray-800 dark:text-white/90">
+                  {{ formatCurrency(order.totalAmount, order.currency) }}
+                </td>
+                <td class="p-4">
+                  <app-badge size="sm" [color]="getStatusBadgeColor(order.status)">
+                    {{ order.status | titlecase }}
+                  </app-badge>
+                </td>
+                <td class="p-4">
+                  <app-badge size="sm" [color]="getPaymentBadgeColor(order.paymentStatus)">
+                    {{ order.paymentStatus | titlecase }}
+                  </app-badge>
+                </td>
+                <td class="p-4 text-sm text-gray-600 dark:text-gray-400">
+                  @if (order.trackingNumber) {
+                    <div class="flex items-center gap-1">
+                      <svg class="h-4 w-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                      </svg>
+                      <span class="text-xs">{{ order.trackingNumber }}</span>
+                    </div>
+                  } @else {
+                    <span class="text-xs text-gray-400">No tracking</span>
+                  }
+                </td>
+                <td class="p-4 text-xs text-gray-500 dark:text-gray-400">
+                  {{ formatDate(order.updatedAt) }}
+                </td>
+                <td class="p-4">
+                  <a
+                    [routerLink]="['/dashboard/orders/tracking', order._id || order.orderId]"
+                    class="text-sm font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                  >
+                    View Details
+                  </a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+
+        <!-- Pagination -->
+        <div class="flex items-center justify-between border-t border-gray-200 p-4 dark:border-gray-800">
+          <div class="text-sm text-gray-500 dark:text-gray-400">
+            Showing {{ (currentPage() - 1) * itemsPerPage + 1 }} to {{ Math.min(currentPage() * itemsPerPage, totalOrders()) }} of {{ totalOrders() }} orders
+          </div>
+          <div class="flex gap-2">
+            <button
+              [disabled]="currentPage() === 1"
+              (click)="onPageChange(currentPage() - 1)"
+              class="rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+            >
+              Previous
+            </button>
+            <button
+              [disabled]="currentPage() === totalPages()"
+              (click)="onPageChange(currentPage() + 1)"
+              class="rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      } @else {
+        <div class="p-12 text-center">
+          <p class="text-gray-500 dark:text-gray-400">No orders found</p>
+        </div>
+      }
+    </div>
+  </div>
+</div>

@@ -1,0 +1,348 @@
+<div class="space-y-6">
+  <!-- Error Message -->
+  @if (error()) {
+    <div class="rounded-2xl border border-red-200 bg-red-50 p-4 dark:border-red-900 dark:bg-red-900/20">
+      <div class="flex items-center gap-3">
+        <svg class="size-5 text-red-600 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+        </svg>
+        <p class="text-sm text-red-800 dark:text-red-300">{{ error() }}</p>
+      </div>
+    </div>
+  }
+
+  <!-- Dashboard Metrics -->
+  <app-ecommerce-metrics [dashboardSummary]="dashboardSummary()" [loading]="loading()" />
+
+  <!-- Sales Chart -->
+  <app-sales-chart />
+
+  <!-- Quick Actions Bar -->
+  <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
+    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div>
+        <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">Quick Actions</h3>
+        <p class="text-sm text-gray-500 dark:text-gray-400">Common tasks for your daily workflow</p>
+      </div>
+      <div class="flex flex-wrap gap-3">
+        <a routerLink="/dashboard/orders/tracking" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 transition-colors shadow-sm">
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
+          </svg>
+          Order Fulfillment
+        </a>
+        <a routerLink="/dashboard/refunds" class="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 transition-colors">
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"></path>
+          </svg>
+          Refunds
+        </a>
+        <a routerLink="/dashboard/products" class="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 transition-colors">
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+          </svg>
+          Products
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Low Inventory Alert - Full Width Priority Alert -->
+  @if (lowInventoryItems().length > 0) {
+    <div class="rounded-2xl border-2 border-amber-300 bg-gradient-to-r from-amber-50 via-yellow-50 to-orange-50 dark:border-amber-800 dark:from-amber-900/30 dark:via-yellow-900/20 dark:to-orange-900/20 overflow-hidden">
+      <!-- Header -->
+      <div class="flex items-center justify-between px-6 py-4 bg-gradient-to-r from-amber-100/50 to-transparent dark:from-amber-900/20">
+        <div class="flex items-center gap-4">
+          <div class="flex items-center justify-center w-12 h-12 bg-gradient-to-br from-amber-500 to-orange-500 rounded-xl shadow-lg shadow-amber-500/30">
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-xl font-bold text-gray-900 dark:text-white">Inventory Alert</h3>
+            <p class="text-sm text-amber-700 dark:text-amber-300 font-medium">{{ notificationSummary().lowInventory }} products need restocking</p>
+          </div>
+        </div>
+        <a routerLink="/dashboard/inventory" class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-5 py-2.5 text-sm font-semibold text-white hover:from-amber-600 hover:to-orange-600 transition-all shadow-lg shadow-amber-500/30">
+          Manage Stock
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+          </svg>
+        </a>
+      </div>
+
+      <!-- Inventory Items Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 p-6">
+        @for (item of lowInventoryItems().slice(0, 8); track item._id) {
+          <div class="relative flex items-center gap-4 p-4 bg-white/80 dark:bg-gray-800/80 rounded-xl border border-amber-200 dark:border-amber-800/50 hover:shadow-md transition-shadow">
+            <!-- Status Indicator -->
+            <div class="absolute top-2 right-2">
+              @switch (getInventoryStatus(item)) {
+                @case ('critical') {
+                  <span class="flex items-center gap-1 px-2 py-0.5 text-xs font-bold text-red-700 bg-red-100 dark:bg-red-900/50 dark:text-red-300 rounded-full animate-pulse">
+                    <span class="w-1.5 h-1.5 bg-red-500 rounded-full"></span>
+                    Out
+                  </span>
+                }
+                @case ('low') {
+                  <span class="flex items-center gap-1 px-2 py-0.5 text-xs font-bold text-orange-700 bg-orange-100 dark:bg-orange-900/50 dark:text-orange-300 rounded-full">
+                    <span class="w-1.5 h-1.5 bg-orange-500 rounded-full"></span>
+                    Low
+                  </span>
+                }
+                @default {
+                  <span class="flex items-center gap-1 px-2 py-0.5 text-xs font-medium text-amber-700 bg-amber-100 dark:bg-amber-900/50 dark:text-amber-300 rounded-full">
+                    <span class="w-1.5 h-1.5 bg-amber-500 rounded-full"></span>
+                    Alert
+                  </span>
+                }
+              }
+            </div>
+            <!-- Icon -->
+            <div class="flex-shrink-0 flex items-center justify-center w-12 h-12 bg-gradient-to-br from-amber-100 to-orange-100 dark:from-amber-900/50 dark:to-orange-900/50 rounded-lg">
+              <svg class="w-6 h-6 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+              </svg>
+            </div>
+            <!-- Info -->
+            <div class="flex-1 min-w-0 pr-8">
+              <p class="font-semibold text-gray-900 dark:text-white text-sm truncate" [title]="getProductNameFromInventory(item)">
+                {{ getProductNameFromInventory(item) }}
+              </p>
+              @if (getInventorySku(item)) {
+                <p class="text-xs text-gray-500 dark:text-gray-400 truncate">{{ getInventorySku(item) }}</p>
+              }
+              <p class="text-base font-bold mt-1" [ngClass]="{
+                'text-red-600 dark:text-red-400': getInventoryStatus(item) === 'critical',
+                'text-orange-600 dark:text-orange-400': getInventoryStatus(item) === 'low',
+                'text-amber-600 dark:text-amber-400': getInventoryStatus(item) === 'warning'
+              }">
+                @if (getInventoryQuantity(item) === 0) {
+                  Out of Stock
+                } @else {
+                  Only {{ getInventoryQuantity(item) }} left
+                }
+              </p>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Main Notification Grid -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <!-- New Orders Widget -->
+    @if (newOrders().length > 0) {
+      <div class="rounded-2xl border border-emerald-200 bg-white dark:border-emerald-800 dark:bg-gray-900 overflow-hidden shadow-sm">
+        <!-- Header -->
+        <div class="flex items-center justify-between px-5 py-4 bg-gradient-to-r from-emerald-50 to-green-50 dark:from-emerald-900/30 dark:to-green-900/20 border-b border-emerald-100 dark:border-emerald-900/50">
+          <div class="flex items-center gap-3">
+            <div class="flex items-center justify-center w-10 h-10 bg-gradient-to-br from-emerald-500 to-green-600 rounded-lg shadow-md shadow-emerald-500/30">
+              <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
+              </svg>
+            </div>
+            <div>
+              <h3 class="font-bold text-gray-900 dark:text-white">New Orders</h3>
+              <p class="text-xs text-emerald-600 dark:text-emerald-400">{{ notificationSummary().newOrders }} pending</p>
+            </div>
+          </div>
+          <a routerLink="/dashboard/orders" class="inline-flex items-center gap-1 text-sm font-medium text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300">
+            View All
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+            </svg>
+          </a>
+        </div>
+        <!-- Orders List -->
+        <div class="divide-y divide-gray-100 dark:divide-gray-800">
+          @for (order of newOrders().slice(0, 4); track order._id) {
+            <div class="flex items-center justify-between px-5 py-3.5 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+              <div class="flex items-center gap-3">
+                <div class="flex items-center justify-center w-9 h-9 text-xs font-bold text-emerald-700 bg-emerald-100 dark:bg-emerald-900/50 dark:text-emerald-400 rounded-lg">
+                  #{{ getOrderNumber(order) }}
+                </div>
+                <div>
+                  <p class="font-medium text-gray-900 dark:text-white text-sm">{{ getOrderCustomer(order) }}</p>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">{{ getRelativeTime(order.createdAt) }}</p>
+                </div>
+              </div>
+              <div class="text-right">
+                <p class="font-bold text-emerald-600 dark:text-emerald-400">{{ getOrderTotal(order) }}</p>
+                <span class="inline-flex px-2 py-0.5 text-xs font-medium text-emerald-700 bg-emerald-100 dark:bg-emerald-900/50 dark:text-emerald-400 rounded-full capitalize">
+                  {{ getOrderStatus(order) }}
+                </span>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- New Users Widget -->
+    @if (newUsers().length > 0) {
+      <div class="rounded-2xl border border-blue-200 bg-white dark:border-blue-800 dark:bg-gray-900 overflow-hidden shadow-sm">
+        <!-- Header -->
+        <div class="flex items-center justify-between px-5 py-4 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/30 dark:to-indigo-900/20 border-b border-blue-100 dark:border-blue-900/50">
+          <div class="flex items-center gap-3">
+            <div class="flex items-center justify-center w-10 h-10 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg shadow-md shadow-blue-500/30">
+              <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"></path>
+              </svg>
+            </div>
+            <div>
+              <h3 class="font-bold text-gray-900 dark:text-white">New Users</h3>
+              <p class="text-xs text-blue-600 dark:text-blue-400">{{ notificationSummary().newUsers }} joined today</p>
+            </div>
+          </div>
+          <a routerLink="/dashboard/users" class="inline-flex items-center gap-1 text-sm font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300">
+            View All
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+            </svg>
+          </a>
+        </div>
+        <!-- Users List -->
+        <div class="divide-y divide-gray-100 dark:divide-gray-800">
+          @for (user of newUsers().slice(0, 4); track user._id) {
+            <div class="flex items-center gap-4 px-5 py-3.5 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+              <div class="relative shrink-0">
+                @if (getAvatarForUser(user)) {
+                  <img [src]="getAvatarForUser(user)" alt="User" class="w-10 h-10 rounded-full object-cover ring-2 ring-white dark:ring-gray-800" />
+                } @else {
+                  <div class="flex items-center justify-center w-10 h-10 text-sm font-bold text-white bg-gradient-to-br from-blue-500 to-purple-600 rounded-full">
+                    {{ getInitialsForUser(user) }}
+                  </div>
+                }
+                <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 rounded-full border-2 border-white dark:border-gray-900"></span>
+              </div>
+              <div class="flex-1 min-w-0">
+                <p class="font-medium text-gray-900 dark:text-white text-sm truncate">{{ getUserDisplayName(user) }}</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400 truncate">{{ getUserEmail(user) }}</p>
+              </div>
+              <span class="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">{{ getRelativeTime(user.createdAt) }}</span>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- Customer Questions Widget -->
+    @if (pendingQuestions().length > 0) {
+      <div class="rounded-2xl border border-orange-200 bg-white dark:border-orange-800 dark:bg-gray-900 overflow-hidden shadow-sm">
+        <!-- Header -->
+        <div class="flex items-center justify-between px-5 py-4 bg-gradient-to-r from-orange-50 to-amber-50 dark:from-orange-900/30 dark:to-amber-900/20 border-b border-orange-100 dark:border-orange-900/50">
+          <div class="flex items-center gap-3">
+            <div class="flex items-center justify-center w-10 h-10 bg-gradient-to-br from-orange-500 to-amber-600 rounded-lg shadow-md shadow-orange-500/30">
+              <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+              </svg>
+            </div>
+            <div>
+              <h3 class="font-bold text-gray-900 dark:text-white">Customer Questions</h3>
+              <p class="text-xs text-orange-600 dark:text-orange-400">{{ notificationSummary().pendingQuestions }} need attention</p>
+            </div>
+          </div>
+          <a routerLink="/dashboard/questions" class="inline-flex items-center gap-1 text-sm font-medium text-orange-600 hover:text-orange-700 dark:text-orange-400 dark:hover:text-orange-300">
+            View All
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+            </svg>
+          </a>
+        </div>
+        <!-- Questions List -->
+        <div class="divide-y divide-gray-100 dark:divide-gray-800">
+          @for (question of pendingQuestions().slice(0, 4); track question._id) {
+            <div class="flex items-start gap-3 px-5 py-3.5 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+              <div class="relative shrink-0 mt-0.5">
+                @if (getUserAvatar(question)) {
+                  <img [src]="getUserAvatar(question)" alt="User" class="w-9 h-9 rounded-full object-cover" />
+                } @else {
+                  <div class="flex items-center justify-center w-9 h-9 text-xs font-bold text-white bg-gradient-to-br from-orange-500 to-red-500 rounded-full">
+                    {{ getInitials(question) }}
+                  </div>
+                }
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-2 mb-0.5">
+                  <span class="font-medium text-gray-900 dark:text-white text-sm">{{ getUserName(question) }}</span>
+                  <span class="text-xs text-gray-400">•</span>
+                  <span class="text-xs text-blue-600 dark:text-blue-400 truncate font-medium">{{ getProductName(question) }}</span>
+                </div>
+                <p class="text-sm text-gray-600 dark:text-gray-300 line-clamp-1">"{{ question.question }}"</p>
+                <span class="text-xs text-gray-500 dark:text-gray-400">{{ getRelativeTime(question.createdAt) }}</span>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- Pending Refunds Widget -->
+    @if (pendingRefunds().length > 0) {
+      <div class="rounded-2xl border border-rose-200 bg-white dark:border-rose-800 dark:bg-gray-900 overflow-hidden shadow-sm">
+        <!-- Header -->
+        <div class="flex items-center justify-between px-5 py-4 bg-gradient-to-r from-rose-50 to-red-50 dark:from-rose-900/30 dark:to-red-900/20 border-b border-rose-100 dark:border-rose-900/50">
+          <div class="flex items-center gap-3">
+            <div class="flex items-center justify-center w-10 h-10 bg-gradient-to-br from-rose-500 to-red-600 rounded-lg shadow-md shadow-rose-500/30">
+              <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"></path>
+              </svg>
+            </div>
+            <div>
+              <h3 class="font-bold text-gray-900 dark:text-white">Refund Requests</h3>
+              <p class="text-xs text-rose-600 dark:text-rose-400">{{ notificationSummary().pendingRefunds }} pending review</p>
+            </div>
+          </div>
+          <a routerLink="/dashboard/refunds" class="inline-flex items-center gap-1 text-sm font-medium text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300">
+            View All
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+            </svg>
+          </a>
+        </div>
+        <!-- Refunds List -->
+        <div class="divide-y divide-gray-100 dark:divide-gray-800">
+          @for (refund of pendingRefunds().slice(0, 4); track refund._id) {
+            <div class="flex items-center justify-between px-5 py-3.5 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+              <div class="flex items-center gap-3">
+                <div class="flex items-center justify-center w-9 h-9 text-rose-600 bg-rose-100 dark:bg-rose-900/50 dark:text-rose-400 rounded-lg">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                  </svg>
+                </div>
+                <div class="min-w-0">
+                  <p class="font-medium text-gray-900 dark:text-white text-sm truncate">{{ getRefundReason(refund) }}</p>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">{{ getRelativeTime(refund.createdAt) }}</p>
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <p class="font-bold text-rose-600 dark:text-rose-400">{{ getRefundAmount(refund) }}</p>
+                <span class="inline-flex px-2 py-0.5 text-xs font-medium text-rose-700 bg-rose-100 dark:bg-rose-900/50 dark:text-rose-400 rounded-full">
+                  Pending
+                </span>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- Empty State when no notifications -->
+  @if (newOrders().length === 0 && newUsers().length === 0 && pendingQuestions().length === 0 && pendingRefunds().length === 0 && lowInventoryItems().length === 0) {
+    <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900 p-12 text-center">
+      <div class="mx-auto w-16 h-16 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center mb-4">
+        <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+        </svg>
+      </div>
+      <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-2">All Caught Up!</h3>
+      <p class="text-gray-500 dark:text-gray-400">No pending notifications at the moment. Great job!</p>
+    </div>
+  }
+
+  <!-- Recent Orders -->
+  <app-recent-orders [orders]="recentOrders()" />
+</div>

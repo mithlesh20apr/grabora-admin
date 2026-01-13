@@ -1,0 +1,96 @@
+<div class="p-6">
+      <div class="flex justify-between items-center mb-6">
+        <div>
+          <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Seller Wallets</h1>
+          <p class="text-gray-600 dark:text-gray-400 mt-1">Manage seller wallet balances and transactions</p>
+        </div>
+      </div>
+
+      <!-- Stats Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+          <div class="text-sm text-gray-500 dark:text-gray-400">Total Balance</div>
+          <div class="text-2xl font-bold text-green-600 dark:text-green-400">₹{{ stats.totalBalance | number }}</div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+          <div class="text-sm text-gray-500 dark:text-gray-400">Pending Settlements</div>
+          <div class="text-2xl font-bold text-yellow-600 dark:text-yellow-400">₹{{ stats.pendingSettlements | number }}</div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+          <div class="text-sm text-gray-500 dark:text-gray-400">Today's Payouts</div>
+          <div class="text-2xl font-bold text-blue-600 dark:text-blue-400">₹{{ stats.todayPayouts | number }}</div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+          <div class="text-sm text-gray-500 dark:text-gray-400">Active Wallets</div>
+          <div class="text-2xl font-bold text-purple-600 dark:text-purple-400">{{ wallets.length }}</div>
+        </div>
+      </div>
+
+      <!-- Search & Filter -->
+      <div class="flex gap-4 mb-6">
+        <input type="text" [(ngModel)]="searchTerm" (ngModelChange)="filterWallets()" placeholder="Search by seller name..." class="flex-1 px-4 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white">
+        <select [(ngModel)]="balanceFilter" (ngModelChange)="filterWallets()" class="px-4 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white">
+          <option value="">All Balances</option>
+          <option value="high">High Balance (>₹50K)</option>
+          <option value="medium">Medium (₹10K-₹50K)</option>
+          <option value="low">Low (<₹10K)</option>
+        </select>
+      </div>
+
+      <!-- Loading State -->
+      <div *ngIf="loading" class="flex justify-center py-12">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+
+      <!-- Wallets Table -->
+      <div *ngIf="!loading" class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
+        <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+          <thead class="bg-gray-50 dark:bg-gray-900/50">
+            <tr>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Seller</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Available Balance</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Pending</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Total Earned</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Last Transaction</th>
+              <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+            <tr *ngFor="let wallet of wallets" class="hover:bg-gray-50 dark:hover:bg-gray-700/50">
+              <td class="px-6 py-4 whitespace-nowrap">
+                <div class="flex items-center">
+                  <div class="h-10 w-10 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
+                    <span class="text-sm font-medium text-blue-600 dark:text-blue-400">{{ getInitials(wallet.sellerId.storeName || '') }}</span>
+                  </div>
+                  <div class="ml-4">
+                    <div class="text-sm font-medium text-gray-900 dark:text-white">{{ wallet.sellerId.storeName }}</div>
+                    <div class="text-sm text-gray-500 dark:text-gray-400">{{ wallet.sellerId._id }}</div>
+                  </div>
+                </div>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <span class="text-sm font-semibold text-green-600 dark:text-green-400">₹{{ wallet.availableBalance | number }}</span>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <span class="text-sm text-yellow-600 dark:text-yellow-400">₹{{ wallet.onHoldBalance | number }}</span>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <span class="text-sm text-gray-900 dark:text-white">₹{{ wallet.totalEarnings | number }}</span>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                {{ wallet.lastUpdated | date:'short' }}
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-right">
+                <!-- <a [routerLink]="['/dashboard/admin/finance/wallets', wallet.id]" class="text-blue-600 hover:text-blue-800 dark:text-blue-400 mr-3">View</a> -->
+                <button (click)="initiateSettlement(wallet)" class="text-green-600 hover:text-green-800 dark:text-green-400">Settle</button>
+              </td>
+            </tr>
+            <tr *ngIf="wallets.length === 0">
+              <td colspan="6" class="px-6 py-12 text-center text-gray-500 dark:text-gray-400">
+                No wallets found
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>

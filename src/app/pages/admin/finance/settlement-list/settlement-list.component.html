@@ -1,0 +1,95 @@
+<div class="p-6">
+      <div class="flex justify-between items-center mb-6">
+        <div>
+          <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Settlements</h1>
+          <p class="text-gray-600 dark:text-gray-400 mt-1">Process and track seller payouts</p>
+        </div>
+        <button (click)="processBulkSettlement()" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
+          Process Bulk Settlement
+        </button>
+      </div>
+
+      <!-- Stats Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+          <div class="text-sm text-gray-500 dark:text-gray-400">Pending</div>
+          <div class="text-2xl font-bold text-yellow-600 dark:text-yellow-400">{{ getPendingCount() }}</div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+          <div class="text-sm text-gray-500 dark:text-gray-400">Processing</div>
+          <div class="text-2xl font-bold text-blue-600 dark:text-blue-400">{{ getProcessingCount() }}</div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+          <div class="text-sm text-gray-500 dark:text-gray-400">Completed Today</div>
+          <div class="text-2xl font-bold text-green-600 dark:text-green-400">{{ getCompletedToday() }}</div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+          <div class="text-sm text-gray-500 dark:text-gray-400">Total Value</div>
+          <div class="text-2xl font-bold text-purple-600 dark:text-purple-400">₹{{ getTotalValue() | number }}</div>
+        </div>
+      </div>
+
+      <!-- Filters -->
+      <div class="flex gap-4 mb-6">
+        <select [(ngModel)]="statusFilter" (ngModelChange)="filterSettlements()" class="px-4 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white">
+          <option value="">All Status</option>
+          <option value="pending">Pending</option>
+          <option value="processing">Processing</option>
+          <option value="completed">Completed</option>
+          <option value="failed">Failed</option>
+        </select>
+        <input type="date" [(ngModel)]="dateFrom" (ngModelChange)="filterSettlements()" class="px-4 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white">
+        <input type="date" [(ngModel)]="dateTo" (ngModelChange)="filterSettlements()" class="px-4 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white">
+      </div>
+
+      <!-- Loading State -->
+      <div *ngIf="loading" class="flex justify-center py-12">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+
+      <!-- Settlements Table -->
+      <div *ngIf="!loading" class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
+        <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+          <thead class="bg-gray-50 dark:bg-gray-900/50">
+            <tr>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Settlement ID</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Seller</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Amount</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Status</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Created</th>
+              <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+            <tr *ngFor="let settlement of settlements" class="hover:bg-gray-50 dark:hover:bg-gray-700/50">
+              <td class="px-6 py-4 whitespace-nowrap">
+                <span class="text-sm font-mono text-gray-900 dark:text-white">{{ settlement.settlementId }}</span>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <div class="text-sm text-gray-900 dark:text-white">{{ settlement.sellerId.storeName }}</div>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <span class="text-sm font-semibold text-gray-900 dark:text-white">₹{{ settlement.netAmount | number }}</span>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <span [ngClass]="getStatusClass(settlement.status)" class="px-2 py-1 text-xs rounded-full">
+                  {{ settlement.status | titlecase }}
+                </span>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                {{ settlement.createdAt | date:'short' }}
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-right">
+                <button *ngIf="settlement.status === 'pending'" (click)="processSettlement(settlement)" class="text-green-600 hover:text-green-800 dark:text-green-400 mr-3">Process</button>
+                <a [routerLink]="['/dashboard/admin/finance/settlements', settlement._id]" class="text-blue-600 hover:text-blue-800 dark:text-blue-400">View</a>
+              </td>
+            </tr>
+            <tr *ngIf="settlements.length === 0">
+              <td colspan="6" class="px-6 py-12 text-center text-gray-500 dark:text-gray-400">
+                No settlements found
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>

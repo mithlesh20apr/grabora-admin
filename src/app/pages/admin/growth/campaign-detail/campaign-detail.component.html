@@ -1,0 +1,205 @@
+<div class="p-6">
+  <div *ngIf="campaign" class="space-y-6">
+    <!-- Header -->
+    <div class="flex justify-between items-start">
+      <div>
+        <a routerLink="/dashboard/admin/growth/campaigns" class="text-blue-600 hover:text-blue-700 flex items-center gap-1 text-sm mb-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+          </svg>
+          Back to Campaigns
+        </a>
+        <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{{ campaign.name }}</h1>
+        <p class="text-gray-600 dark:text-gray-400 mt-1">{{ campaign.description }}</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <span [ngClass]="getStatusClass(campaign.status)" class="px-3 py-1 rounded-full text-sm font-medium">{{ campaign.status | titlecase }}</span>
+        <div class="flex gap-2">
+          <button *ngIf="campaign.status === 'DRAFT'" (click)="activateCampaign()" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">Activate</button>
+          <button *ngIf="campaign.status === 'ACTIVE'" (click)="pauseCampaign()" class="px-4 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700">Pause</button>
+          <button *ngIf="campaign.status === 'PAUSED'" (click)="resumeCampaign()" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">Resume</button>
+          <button (click)="showEditModal = true" class="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">Edit</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+        <p class="text-sm text-gray-500 dark:text-gray-400">Participants</p>
+        <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ $any(campaign).participantCount || 0 }}</p>
+      </div>
+      <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+        <p class="text-sm text-gray-500 dark:text-gray-400">Total Revenue</p>
+        <p class="text-2xl font-bold text-green-600 dark:text-green-400">{{ $any(campaign).totalRevenue || 0 | currency }}</p>
+      </div>
+      <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+        <p class="text-sm text-gray-500 dark:text-gray-400">Discounts Given</p>
+        <p class="text-2xl font-bold text-orange-600 dark:text-orange-400">{{ $any(campaign).discountsGiven || 0 | currency }}</p>
+      </div>
+      <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+        <p class="text-sm text-gray-500 dark:text-gray-400">ROI</p>
+        <p class="text-2xl font-bold text-blue-600 dark:text-blue-400">{{ calculateROI() }}%</p>
+      </div>
+    </div>
+
+    <!-- Campaign Details -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- Main Info -->
+      <div class="lg:col-span-2 space-y-6">
+        <!-- Campaign Info -->
+        <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
+          <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Campaign Information</h2>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <p class="text-sm text-gray-500 dark:text-gray-400">Type</p>
+              <p class="font-medium text-gray-900 dark:text-white">{{ campaign.type | titlecase }}</p>
+            </div>
+            <div>
+              <p class="text-sm text-gray-500 dark:text-gray-400">Budget</p>
+              <p class="font-medium text-gray-900 dark:text-white">{{ campaign.budget | currency }}</p>
+            </div>
+            <div>
+              <p class="text-sm text-gray-500 dark:text-gray-400">Start Date</p>
+              <p class="font-medium text-gray-900 dark:text-white">{{ campaign.startDate | date:'medium' }}</p>
+            </div>
+            <div>
+              <p class="text-sm text-gray-500 dark:text-gray-400">End Date</p>
+              <p class="font-medium text-gray-900 dark:text-white">{{ campaign.endDate | date:'medium' }}</p>
+            </div>
+            <div *ngIf="campaign.discountValue">
+              <p class="text-sm text-gray-500 dark:text-gray-400">Discount</p>
+              <p class="font-medium text-gray-900 dark:text-white">{{ campaign.discountValue }}{{ campaign.discountType === 'percentage' ? '%' : ' USD' }}</p>
+            </div>
+            <div>
+              <p class="text-sm text-gray-500 dark:text-gray-400">Duration</p>
+              <p class="font-medium text-gray-900 dark:text-white">{{ getDuration() }} days</p>
+            </div>
+          </div>
+
+          <!-- Progress Bar -->
+          <div class="mt-6">
+            <div class="flex justify-between text-sm mb-1">
+              <span class="text-gray-500 dark:text-gray-400">Campaign Progress</span>
+              <span class="text-gray-900 dark:text-white">{{ getProgress() }}%</span>
+            </div>
+            <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+              <div class="bg-blue-600 h-2 rounded-full transition-all" [style.width.%]="getProgress()"></div>
+            </div>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">{{ getRemainingDays() }} days remaining</p>
+          </div>
+        </div>
+
+        <!-- Participants -->
+        <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
+          <div class="p-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
+            <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Participating Sellers</h2>
+            <button (click)="showAddParticipantModal = true" class="text-sm text-blue-600 hover:text-blue-700">+ Add Seller</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full">
+              <thead class="bg-gray-50 dark:bg-gray-700">
+                <tr>
+                  <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Seller</th>
+                  <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Joined</th>
+                  <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Sales</th>
+                  <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+                <tr *ngFor="let participant of participants" class="hover:bg-gray-50 dark:hover:bg-gray-700/50">
+                  <td class="px-4 py-3">
+                    <div class="flex items-center gap-3">
+                      <div class="w-8 h-8 bg-gray-200 dark:bg-gray-700 rounded-full flex items-center justify-center">
+                        <span class="text-sm font-medium">{{ participant.sellerName?.charAt(0) }}</span>
+                      </div>
+                      <div>
+                        <p class="font-medium text-gray-900 dark:text-white">{{ participant.sellerName }}</p>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="px-4 py-3 text-gray-600 dark:text-gray-400">{{ participant.joinedAt | date:'shortDate' }}</td>
+                  <td class="px-4 py-3 text-gray-900 dark:text-white">{{ participant.salesCount || 0 }}</td>
+                  <td class="px-4 py-3">
+                    <button (click)="removeParticipant(participant)" class="text-red-600 hover:text-red-800 text-sm">Remove</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <div *ngIf="participants.length === 0" class="text-center py-8 text-gray-500 dark:text-gray-400">
+              No participants yet
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sidebar -->
+      <div class="space-y-6">
+        <!-- Eligibility -->
+        <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
+          <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Eligibility Criteria</h2>
+          <div class="space-y-3">
+            <div class="flex justify-between">
+              <span class="text-gray-500 dark:text-gray-400">Min Rating</span>
+              <span class="text-gray-900 dark:text-white">{{ $any(campaign).minSellerRating || 'None' }} ★</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-500 dark:text-gray-400">Seller Tier</span>
+              <span class="text-gray-900 dark:text-white">{{ $any(campaign).sellerTier || 'All' | titlecase }}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-500 dark:text-gray-400">Min Products</span>
+              <span class="text-gray-900 dark:text-white">{{ $any(campaign).minProducts || 0 }}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-500 dark:text-gray-400">Max Participants</span>
+              <span class="text-gray-900 dark:text-white">{{ $any(campaign).maxParticipants || 'Unlimited' }}</span>
+            </div>
+          </div>
+          <div *ngIf="$any(campaign).categories?.length" class="mt-4">
+            <p class="text-sm text-gray-500 dark:text-gray-400 mb-2">Categories</p>
+            <div class="flex flex-wrap gap-1">
+              <span *ngFor="let cat of $any(campaign).categories" class="px-2 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs rounded">{{ cat }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
+          <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Quick Actions</h2>
+          <div class="space-y-2">
+            <button (click)="duplicateCampaign()" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 text-left flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+              </svg>
+              Duplicate Campaign
+            </button>
+            <button (click)="exportReport()" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 text-left flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+              </svg>
+              Export Report
+            </button>
+            <button (click)="sendNotification()" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 text-left flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+              </svg>
+              Notify Sellers
+            </button>
+            <button (click)="deleteCampaign()" class="w-full px-4 py-2 border border-red-300 dark:border-red-800 rounded-lg text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 text-left flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+              </svg>
+              Delete Campaign
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="loading" class="flex justify-center py-12">
+    <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+  </div>
+</div>

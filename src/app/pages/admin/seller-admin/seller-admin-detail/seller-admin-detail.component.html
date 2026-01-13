@@ -1,0 +1,378 @@
+<div class="p-6">
+  <!-- Back Button -->
+  <a routerLink="/dashboard/seller-admin" class="inline-flex items-center text-blue-600 dark:text-blue-400 hover:underline mb-6">
+    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+    </svg>
+    Back to Sellers
+  </a>
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="flex justify-center py-12">
+    <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+  </div>
+
+  <!-- Error -->
+  <div *ngIf="error" class="p-4 bg-red-100 dark:bg-red-900/30 border border-red-400 dark:border-red-800 text-red-700 dark:text-red-400 rounded-lg">
+    {{ error }}
+  </div>
+
+  <!-- Seller Details -->
+  <div *ngIf="seller && !loading">
+    <!-- Header Card -->
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6 mb-6">
+      <div class="flex flex-col md:flex-row md:items-start md:justify-between">
+        <div class="flex items-start space-x-4">
+          <div class="h-20 w-20 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white font-bold text-2xl">
+            {{ getInitials(seller.name) }}
+          </div>
+          <div>
+            <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{{ seller.storeName }}</h1>
+            <p class="text-gray-600 dark:text-gray-400">{{ seller.name }}</p>
+            <p class="text-sm text-gray-500 dark:text-gray-500">{{ seller.sellerId }}</p>
+            <div class="flex items-center mt-2 space-x-2">
+              <span [class]="'px-3 py-1 text-sm font-medium rounded-full ' + getStatusClass(seller.status)">
+                {{ seller.status | titlecase }}
+              </span>
+              <span *ngIf="seller.isApproved" class="px-3 py-1 text-sm font-medium rounded-full bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400">
+                Approved
+              </span>
+              <span *ngIf="seller.isKycCompleted" class="px-3 py-1 text-sm font-medium rounded-full bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400">
+                KYC Complete
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="mt-4 md:mt-0 flex flex-wrap gap-2">
+          <!-- Approve (for pending, not approved) -->
+          <button *ngIf="seller.status === 'pending' && !seller.isApproved"
+                  (click)="approveSeller()"
+                  [disabled]="actionLoading"
+                  class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 transition-colors">
+            <svg class="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+            </svg>
+            Approve
+          </button>
+
+          <!-- Reject (for pending) -->
+          <button *ngIf="seller.status === 'pending'"
+                  (click)="openRejectModal()"
+                  [disabled]="actionLoading"
+                  class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 transition-colors">
+            <svg class="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+            Reject
+          </button>
+
+          <!-- Suspend (for active) -->
+          <button *ngIf="seller.status === 'active'"
+                  (click)="openSuspendModal()"
+                  [disabled]="actionLoading"
+                  class="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 disabled:opacity-50 transition-colors">
+            <svg class="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728L5.636 5.636"/>
+            </svg>
+            Suspend
+          </button>
+
+          <!-- Reactivate (for suspended) -->
+          <button *ngIf="seller.status === 'suspended'"
+                  (click)="reactivateSeller()"
+                  [disabled]="actionLoading"
+                  class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 transition-colors">
+            <svg class="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+            </svg>
+            Reactivate
+          </button>
+
+          <!-- Award Badge -->
+          <button (click)="openBadgeModal()"
+                  [disabled]="actionLoading"
+                  class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors">
+            <svg class="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/>
+            </svg>
+            Award Badge
+          </button>
+        </div>
+      </div>
+
+      <!-- Rejection/Suspension Reason -->
+      <div *ngIf="seller.rejectionReason" class="mt-4 p-3 bg-red-50 dark:bg-red-900/20 rounded-lg border border-red-200 dark:border-red-800">
+        <p class="text-sm text-red-800 dark:text-red-400">
+          <strong>Rejection Reason:</strong> {{ seller.rejectionReason }}
+        </p>
+      </div>
+      <div *ngIf="seller.suspensionReason" class="mt-4 p-3 bg-orange-50 dark:bg-orange-900/20 rounded-lg border border-orange-200 dark:border-orange-800">
+        <p class="text-sm text-orange-800 dark:text-orange-400">
+          <strong>Suspension Reason:</strong> {{ seller.suspensionReason }}
+        </p>
+        <p class="text-xs text-orange-600 dark:text-orange-500 mt-1">Suspended on: {{ formatDate(seller.suspendedAt) }}</p>
+      </div>
+    </div>
+
+    <!-- Info Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+      <!-- Contact & Business Info -->
+      <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+        <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Contact & Business</h2>
+        <div class="space-y-3">
+          <div class="flex justify-between">
+            <span class="text-gray-500 dark:text-gray-400">Email</span>
+            <span class="text-gray-900 dark:text-white">{{ seller.email }}</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-gray-500 dark:text-gray-400">Mobile</span>
+            <span class="text-gray-900 dark:text-white">{{ seller.mobile }}</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-gray-500 dark:text-gray-400">Business Type</span>
+            <span class="text-gray-900 dark:text-white capitalize">{{ seller.businessType }}</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-gray-500 dark:text-gray-400">Commission Rate</span>
+            <span class="text-gray-900 dark:text-white">{{ seller.commissionRate || 0 }}%</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-gray-500 dark:text-gray-400">Joined</span>
+            <span class="text-gray-900 dark:text-white">{{ formatDate(seller.createdAt) }}</span>
+          </div>
+          <div *ngIf="seller.approvedAt" class="flex justify-between">
+            <span class="text-gray-500 dark:text-gray-400">Approved</span>
+            <span class="text-gray-900 dark:text-white">{{ formatDate(seller.approvedAt) }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Metrics -->
+      <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+        <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Performance Metrics</h2>
+        <div class="grid grid-cols-2 gap-4">
+          <div class="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+            <p class="text-2xl font-bold text-blue-600 dark:text-blue-400">{{ seller.metrics.totalOrders }}</p>
+            <p class="text-sm text-gray-600 dark:text-gray-400">Total Orders</p>
+          </div>
+          <div class="p-3 bg-green-50 dark:bg-green-900/20 rounded-lg">
+            <p class="text-2xl font-bold text-green-600 dark:text-green-400">{{ formatCurrency(seller.metrics.totalRevenue) }}</p>
+            <p class="text-sm text-gray-600 dark:text-gray-400">Total Revenue</p>
+          </div>
+          <div class="p-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg">
+            <p class="text-2xl font-bold text-yellow-600 dark:text-yellow-400">{{ seller.metrics.averageRating | number:'1.1-1' }}</p>
+            <p class="text-sm text-gray-600 dark:text-gray-400">Avg Rating</p>
+          </div>
+          <div class="p-3 bg-purple-50 dark:bg-purple-900/20 rounded-lg">
+            <p class="text-2xl font-bold text-purple-600 dark:text-purple-400">{{ seller.metrics.totalProducts }}</p>
+            <p class="text-sm text-gray-600 dark:text-gray-400">Products</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bank Details -->
+    <div *ngIf="seller.bankDetails" class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6 mb-6">
+      <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Bank Details</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div>
+          <p class="text-sm text-gray-500 dark:text-gray-400">Account Holder</p>
+          <p class="text-gray-900 dark:text-white font-medium">{{ seller.bankDetails.accountHolderName }}</p>
+        </div>
+        <div>
+          <p class="text-sm text-gray-500 dark:text-gray-400">Account Number</p>
+          <p class="text-gray-900 dark:text-white font-medium">{{ seller.bankDetails.accountNumber }}</p>
+        </div>
+        <div>
+          <p class="text-sm text-gray-500 dark:text-gray-400">Bank Name</p>
+          <p class="text-gray-900 dark:text-white font-medium">{{ seller.bankDetails.bankName }}</p>
+        </div>
+        <div>
+          <p class="text-sm text-gray-500 dark:text-gray-400">IFSC Code</p>
+          <p class="text-gray-900 dark:text-white font-medium">{{ seller.bankDetails.ifscCode }}</p>
+        </div>
+      </div>
+      <div class="mt-3">
+        <span *ngIf="seller.bankDetails.isVerified" class="px-2 py-1 text-xs font-medium rounded-full bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400">
+          Bank Verified
+        </span>
+        <span *ngIf="!seller.bankDetails.isVerified" class="px-2 py-1 text-xs font-medium rounded-full bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400">
+          Pending Verification
+        </span>
+      </div>
+    </div>
+
+    <!-- KYC Documents -->
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6 mb-6">
+      <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">KYC Documents</h2>
+      
+      <div *ngIf="seller.kycDocuments && seller.kycDocuments.length > 0" class="space-y-4">
+        <div *ngFor="let doc of seller.kycDocuments" 
+             class="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+          <div class="flex items-center space-x-4">
+            <div class="p-2 bg-gray-200 dark:bg-gray-600 rounded-lg">
+              <svg class="w-6 h-6 text-gray-600 dark:text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+              </svg>
+            </div>
+            <div>
+              <p class="font-medium text-gray-900 dark:text-white uppercase">{{ doc.type }}</p>
+              <p class="text-sm text-gray-500 dark:text-gray-400">{{ doc.documentNumber }}</p>
+              <p *ngIf="doc.rejectionReason" class="text-xs text-red-500 mt-1">Reason: {{ doc.rejectionReason }}</p>
+            </div>
+          </div>
+          <div class="flex items-center space-x-3">
+            <span [class]="'px-2 py-1 text-xs font-medium rounded-full ' + getKycStatusClass(doc.status)">
+              {{ doc.status | titlecase }}
+            </span>
+            <a *ngIf="doc.documentUrl" [href]="doc.documentUrl" target="_blank" 
+               class="text-blue-600 dark:text-blue-400 hover:underline text-sm">
+              View
+            </a>
+            <button *ngIf="doc.status === 'pending'"
+                    (click)="openKycModal(doc)"
+                    class="px-3 py-1 text-sm bg-blue-600 text-white rounded hover:bg-blue-700">
+              Verify
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div *ngIf="!seller.kycDocuments || seller.kycDocuments.length === 0" class="text-center py-8 text-gray-500 dark:text-gray-400">
+        No KYC documents uploaded yet
+      </div>
+    </div>
+
+    <!-- Badges -->
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+      <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Badges</h2>
+      
+      <div *ngIf="seller.badges && seller.badges.length > 0" class="flex flex-wrap gap-3">
+        <div *ngFor="let badge of seller.badges" 
+             [class]="'px-4 py-2 rounded-full flex items-center space-x-2 ' + getBadgeClass(badge.type)">
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+          </svg>
+          <span class="font-medium">{{ badge.name }}</span>
+          <span *ngIf="!badge.isActive" class="text-xs opacity-75">(Expired)</span>
+        </div>
+      </div>
+
+      <div *ngIf="!seller.badges || seller.badges.length === 0" class="text-center py-8 text-gray-500 dark:text-gray-400">
+        No badges awarded yet
+      </div>
+    </div>
+  </div>
+
+  <!-- Modals -->
+  
+  <!-- Reject Modal -->
+  <div *ngIf="showRejectModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 w-full max-w-md mx-4">
+      <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Reject Seller</h3>
+      <div class="mb-4">
+        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Rejection Reason *</label>
+        <textarea [(ngModel)]="rejectReason" rows="4" 
+                  class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                  placeholder="Enter reason for rejection..."></textarea>
+      </div>
+      <div class="flex justify-end space-x-3">
+        <button (click)="closeModals()" class="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
+          Cancel
+        </button>
+        <button (click)="submitReject()" [disabled]="!rejectReason.trim() || actionLoading"
+                class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50">
+          Reject Seller
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Suspend Modal -->
+  <div *ngIf="showSuspendModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 w-full max-w-md mx-4">
+      <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Suspend Seller</h3>
+      <div class="mb-4">
+        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Suspension Reason *</label>
+        <textarea [(ngModel)]="suspendReason" rows="4" 
+                  class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                  placeholder="Enter reason for suspension..."></textarea>
+      </div>
+      <div class="flex justify-end space-x-3">
+        <button (click)="closeModals()" class="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
+          Cancel
+        </button>
+        <button (click)="submitSuspend()" [disabled]="!suspendReason.trim() || actionLoading"
+                class="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 disabled:opacity-50">
+          Suspend Seller
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Badge Modal -->
+  <div *ngIf="showBadgeModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 w-full max-w-md mx-4">
+      <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Award Badge</h3>
+      <div class="mb-4">
+        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Badge Type *</label>
+        <select [(ngModel)]="selectedBadgeType" 
+                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+          <option *ngFor="let badge of badgeTypes" [value]="badge.value">{{ badge.label }}</option>
+        </select>
+      </div>
+      <div class="mb-4">
+        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Expires In (Days)</label>
+        <input type="number" [(ngModel)]="badgeExpiryDays" min="1" max="365"
+               class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+               placeholder="Leave empty for permanent badge"/>
+        <p class="text-xs text-gray-500 mt-1">1-365 days, or leave empty for permanent</p>
+      </div>
+      <div class="flex justify-end space-x-3">
+        <button (click)="closeModals()" class="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
+          Cancel
+        </button>
+        <button (click)="submitBadge()" [disabled]="actionLoading"
+                class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50">
+          Award Badge
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- KYC Verify Modal -->
+  <div *ngIf="showKycModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 w-full max-w-md mx-4">
+      <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Verify KYC Document</h3>
+      <div *ngIf="selectedKycDoc" class="mb-4 p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+        <p class="font-medium text-gray-900 dark:text-white uppercase">{{ selectedKycDoc.type }}</p>
+        <p class="text-sm text-gray-500">{{ selectedKycDoc.documentNumber }}</p>
+      </div>
+      <div class="mb-4">
+        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Verification Status *</label>
+        <select [(ngModel)]="kycVerifyStatus" 
+                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+          <option value="verified">Verified</option>
+          <option value="rejected">Rejected</option>
+        </select>
+      </div>
+      <div *ngIf="kycVerifyStatus === 'rejected'" class="mb-4">
+        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Rejection Reason</label>
+        <textarea [(ngModel)]="kycRejectReason" rows="3" 
+                  class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                  placeholder="Enter reason for rejection..."></textarea>
+      </div>
+      <div class="flex justify-end space-x-3">
+        <button (click)="closeModals()" class="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
+          Cancel
+        </button>
+        <button (click)="submitKycVerification()" [disabled]="actionLoading"
+                class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50">
+          Submit
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

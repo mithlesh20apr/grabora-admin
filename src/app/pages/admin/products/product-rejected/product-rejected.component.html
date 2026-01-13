@@ -1,0 +1,60 @@
+<div class="p-6">
+      <div class="mb-6">
+        <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Rejected Products</h1>
+        <p class="text-gray-600 dark:text-gray-400 mt-1">History of rejected product submissions</p>
+      </div>
+
+      <!-- Filter & Search -->
+      <div class="flex items-center gap-4 mb-6">
+        <select class="px-4 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white">
+          <option value="">All Rejection Reasons</option>
+          <option value="policy_violation">Policy Violation</option>
+          <option value="quality_issue">Quality Issue</option>
+          <option value="duplicate">Duplicate Listing</option>
+          <option value="inappropriate">Inappropriate Content</option>
+        </select>
+        <select class="px-4 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white">
+          <option value="">Last 30 Days</option>
+          <option value="7">Last 7 Days</option>
+          <option value="90">Last 90 Days</option>
+          <option value="all">All Time</option>
+        </select>
+      </div>
+
+      <!-- Loading State -->
+      <div *ngIf="loading" class="flex justify-center py-12">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+
+      <!-- Rejected Products List -->
+      <div *ngIf="!loading" class="space-y-4">
+        <div *ngFor="let product of rejectedProducts" class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
+          <div class="flex items-start justify-between">
+            <div class="flex">
+              <div class="h-16 w-16 bg-gray-100 dark:bg-gray-700 rounded-lg overflow-hidden flex-shrink-0">
+                <img *ngIf="product.images && product.images[0]" [src]="product.images[0]" [alt]="product.name" class="h-full w-full object-cover">
+              </div>
+              <div class="ml-4">
+                <h3 class="font-semibold text-gray-900 dark:text-white">{{ product.name }}</h3>
+                <p class="text-sm text-gray-500 dark:text-gray-400">Seller: {{ product.sellerId.storeName || 'Unknown' }}</p>
+                <div class="mt-2">
+                  <span class="text-xs text-red-600 dark:text-red-400 font-medium">Rejection Reason:</span>
+                  <p class="text-sm text-gray-700 dark:text-gray-300 mt-1">{{ product.rejectionReason || 'Policy violation' }}</p>
+                </div>
+              </div>
+            </div>
+            <div class="text-right">
+              <p class="text-xs text-gray-500 dark:text-gray-400">Rejected on</p>
+              <p class="text-sm text-gray-700 dark:text-gray-300">{{ product.rejectedAt | date:'mediumDate' }}</p>
+              <button (click)="resubmitProduct(product)" class="mt-2 px-3 py-1.5 text-xs bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                Allow Resubmission
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div *ngIf="rejectedProducts.length === 0" class="text-center py-12 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
+          <p class="text-gray-500 dark:text-gray-400">No rejected products found</p>
+        </div>
+      </div>
+    </div>

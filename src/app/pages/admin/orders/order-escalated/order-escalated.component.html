@@ -1,0 +1,75 @@
+<div class="p-6">
+      <div class="mb-6">
+        <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Escalated Orders</h1>
+        <p class="text-gray-600 dark:text-gray-400 mt-1">Orders escalated for management attention</p>
+      </div>
+
+      <!-- Stats -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+          <div class="text-sm text-gray-500 dark:text-gray-400">Open Escalations</div>
+          <div class="text-2xl font-bold text-red-600 dark:text-red-400">{{ getOpenCount() }}</div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+          <div class="text-sm text-gray-500 dark:text-gray-400">In Progress</div>
+          <div class="text-2xl font-bold text-yellow-600 dark:text-yellow-400">{{ getInProgressCount() }}</div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+          <div class="text-sm text-gray-500 dark:text-gray-400">Resolved Today</div>
+          <div class="text-2xl font-bold text-green-600 dark:text-green-400">{{ getResolvedToday() }}</div>
+        </div>
+      </div>
+
+      <!-- Loading State -->
+      <div *ngIf="loading" class="flex justify-center py-12">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+
+      <!-- Escalated Orders List -->
+      <div *ngIf="!loading" class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
+        <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+          <thead class="bg-gray-50 dark:bg-gray-900/50">
+            <tr>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Order</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Seller</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Reason</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Escalated</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Status</th>
+              <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+            <tr *ngFor="let order of escalatedOrders" class="hover:bg-gray-50 dark:hover:bg-gray-700/50">
+              <td class="px-6 py-4 whitespace-nowrap">
+                <div class="font-mono text-sm text-gray-900 dark:text-white">{{ order.orderNumber }}</div>
+                <div class="text-sm text-gray-500 dark:text-gray-400">Delay: {{ order.delayHours }}h</div>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <div class="text-sm text-gray-900 dark:text-white">{{ order.sellerId.storeName || 'Unknown' }}</div>
+              </td>
+              <td class="px-6 py-4">
+                <div class="text-sm text-gray-900 dark:text-white max-w-xs truncate">Dispatch delayed by {{ order.delayHours }}h</div>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                {{ order.createdAt | date:'short' }}
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <span [ngClass]="getEscalationStatusClass(order.severity)" class="px-2 py-1 text-xs rounded-full">
+                  {{ order.severity | titlecase }}
+                </span>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-right">
+                <button *ngIf="order.severity === 'critical'" (click)="takeAction(order)" class="text-blue-600 hover:text-blue-800 dark:text-blue-400 mr-3">Take Action</button>
+                <button *ngIf="order.severity === 'high'" (click)="resolveEscalation(order)" class="text-green-600 hover:text-green-800 dark:text-green-400 mr-3">Resolve</button>
+                <a [routerLink]="['/dashboard/admin/orders', order._id]" class="text-gray-600 hover:text-gray-800 dark:text-gray-400">View</a>
+              </td>
+            </tr>
+            <tr *ngIf="escalatedOrders.length === 0">
+              <td colspan="6" class="px-6 py-12 text-center text-gray-500 dark:text-gray-400">
+                No escalated orders
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>

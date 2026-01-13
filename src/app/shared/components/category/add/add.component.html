@@ -1,0 +1,299 @@
+<div class="rounded-lg border border-gray-200 bg-white shadow-theme-xs dark:border-gray-800 dark:bg-gray-900">
+  <div class="border-b border-gray-200 px-6 py-4 dark:border-gray-800">
+    <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Add New Category</h3>
+    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Fill in the details to create a new category</p>
+  </div>
+
+  <form [formGroup]="categoryForm" (ngSubmit)="onSubmit()" class="space-y-6 p-6">
+    <!-- Mode Indicator -->
+    @if (selectedExistingCategory) {
+      <div class="flex items-center justify-between rounded-lg bg-blue-50 px-4 py-3 dark:bg-blue-900/20">
+        <div class="flex items-center gap-2">
+          <svg class="h-5 w-5 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+          </svg>
+          <span class="text-sm font-medium text-blue-700 dark:text-blue-300">
+            Viewing existing category: <strong>{{ selectedExistingCategory.name }}</strong>
+          </span>
+        </div>
+        <button
+          type="button"
+          (click)="clearSelectedCategory()"
+          class="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700"
+        >
+          Create New Instead
+        </button>
+      </div>
+    }
+
+    <!-- Category Name with Autocomplete -->
+    <div class="grid grid-cols-2 gap-4">
+    <div class="relative">
+      <label for="name" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+        Category Name <span class="text-red-500">*</span>
+      </label>
+      <div class="relative">
+        <input
+          type="text"
+          id="name"
+          formControlName="name"
+          placeholder="Search existing or enter new category name"
+          autocomplete="off"
+          (focus)="onNameInputFocus()"
+          (blur)="onNameInputBlur()"
+          class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 pr-10 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+          [class.border-red-500]="categoryForm.get('name')?.invalid && categoryForm.get('name')?.touched"
+          [class.border-green-500]="selectedExistingCategory"
+        />
+        <!-- Search/Check Icon -->
+        <div class="absolute right-3 top-1/2 -translate-y-1/2">
+          @if (selectedExistingCategory) {
+            <svg class="h-5 w-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+            </svg>
+          } @else {
+            <svg class="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+            </svg>
+          }
+        </div>
+      </div>
+      
+      <!-- Autocomplete Dropdown -->
+      @if (showSuggestions) {
+        <div class="absolute z-50 mt-1 max-h-60 w-full overflow-auto rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-800">
+          @if (filteredCategories$ | async; as categories) {
+            @if (categories.length > 0) {
+              <div class="border-b border-gray-100 px-3 py-2 dark:border-gray-700">
+                <span class="text-xs font-medium text-gray-500 dark:text-gray-400">Existing Categories ({{ categories.length }})</span>
+              </div>
+              @for (category of categories; track category._id || category.id) {
+                <button
+                  type="button"
+                  (mousedown)="selectExistingCategory(category)"
+                  class="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-gray-50 dark:hover:bg-gray-700"
+                  [ngClass]="selectedExistingCategory?._id === category._id ? 'bg-blue-50 dark:bg-blue-900/20' : ''"
+                >
+                  @if (category.imageUrl) {
+                    <img [src]="category.imageUrl" class="h-8 w-8 rounded-md object-cover" [alt]="category.name"/>
+                  } @else {
+                    <div class="flex h-8 w-8 items-center justify-center rounded-md bg-gray-200 dark:bg-gray-600">
+                      <svg class="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                      </svg>
+                    </div>
+                  }
+                  <div class="flex-1">
+                    <p class="text-sm font-medium text-gray-900 dark:text-white">{{ category.name }}</p>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">{{ category.slug }}</p>
+                  </div>
+                  <span 
+                    class="rounded-full px-2 py-0.5 text-xs font-medium"
+                    [ngClass]="category.status === 'active' ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'"
+                  >
+                    {{ category.status }}
+                  </span>
+                </button>
+              }
+            } @else {
+              <div class="px-4 py-3 text-center text-sm text-gray-500 dark:text-gray-400">
+                No matching categories found
+              </div>
+            }
+          }
+          <!-- Create New Option -->
+          @if (categoryForm.get('name')?.value && isCreatingNew) {
+            <div class="border-t border-gray-100 dark:border-gray-700">
+              <div class="flex items-center gap-2 px-4 py-3 text-sm text-blue-600 dark:text-blue-400">
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                </svg>
+                <span>Create new category: "<strong>{{ categoryForm.get('name')?.value }}</strong>"</span>
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      @if (categoryForm.get('name')?.invalid && categoryForm.get('name')?.touched) {
+        <p class="mt-1 text-xs text-red-500">Category name is required (min 2 characters)</p>
+      }
+      @if (!selectedExistingCategory && categoryForm.get('name')?.value) {
+        <p class="mt-1 text-xs text-blue-600 dark:text-blue-400">
+          <svg class="inline h-3 w-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+          </svg>
+          Will create a new category
+        </p>
+      }
+    </div>
+
+    <!-- Slug -->
+    <div>
+      <label for="slug" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+        Slug <span class="text-red-500">*</span>
+      </label>
+      <input
+        type="text"
+        id="slug"
+        formControlName="slug"
+        placeholder="category-slug"
+        class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+        [class.border-red-500]="categoryForm.get('slug')?.invalid && categoryForm.get('slug')?.touched"
+      />
+      @if (categoryForm.get('slug')?.invalid && categoryForm.get('slug')?.touched) {
+        <p class="mt-1 text-xs text-red-500">Slug must be lowercase with dashes only (e.g., my-category)</p>
+      }
+      <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Auto-generated from name, or customize it</p>
+    </div>
+</div> 
+    <!-- Parent Category -->
+    <div class="grid grid-cols-2 gap-4">
+    <div>
+      <label for="parentId" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+        Parent Category
+      </label>
+      <select
+        id="parentId"
+        formControlName="parentId"
+        class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+      >
+        <option [value]="null">None (Top Level)</option>
+        @for (category of categories$ | async; track category._id || category.id) {
+          <option [value]="category._id || category.id">{{ category.name }}</option>
+        }
+      </select>
+      <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Optional: Select a parent category to create a subcategory</p>
+    </div>
+
+    <!-- Status -->
+    <div>
+      <label for="status" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+        Status <span class="text-red-500">*</span>
+      </label>
+      <select
+        id="status"
+        formControlName="status"
+        class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+      >
+        @for (status of statusOptions; track status) {
+          <option [value]="status">{{ status | titlecase }}</option>
+        }
+      </select>
+    </div>
+    </div>
+    <!-- Image Upload -->
+    <div class="grid grid-cols-2 gap-4">
+    <div>
+      <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+        Category Image - Auto-compressed
+      </label>
+      
+      @if (!imagePreview) {
+        <div class="flex w-full items-center justify-center">
+          <label
+            for="image-upload"
+            [class.opacity-50]="isCompressingImage"
+            [class.cursor-not-allowed]="isCompressingImage"
+            [class.cursor-pointer]="!isCompressingImage"
+            class="flex h-48 w-full flex-col items-center justify-center rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-800 dark:hover:bg-gray-700"
+          >
+            @if (isCompressingImage) {
+              <div class="flex flex-col items-center justify-center pb-6 pt-5">
+                <div class="mb-3 h-10 w-10 animate-spin rounded-full border-4 border-solid border-brand-500 border-t-transparent"></div>
+                <p class="mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">
+                  Compressing image...
+                </p>
+                <p class="text-xs text-gray-500 dark:text-gray-400">{{ compressionProgress }}%</p>
+                <div class="mt-2 h-2 w-48 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
+                  <div 
+                    class="h-full bg-brand-500 transition-all duration-300"
+                    [style.width.%]="compressionProgress"
+                  ></div>
+                </div>
+              </div>
+            } @else {
+              <div class="flex flex-col items-center justify-center pb-6 pt-5">
+                <svg
+                  class="mb-3 h-10 w-10 text-gray-400"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
+                  ></path>
+                </svg>
+                <p class="mb-2 text-sm text-gray-500 dark:text-gray-400">
+                  <span class="font-semibold">Click to upload</span> or drag and drop
+                </p>
+                <p class="text-xs text-gray-500 dark:text-gray-400">PNG, JPG or WEBP (MAX. 10MB)</p>
+              </div>
+            }
+            <input
+              id="image-upload"
+              type="file"
+              class="hidden"
+              accept="image/*"
+              [disabled]="isCompressingImage"
+              (change)="onImageSelect($event)"
+            />
+          </label>
+        </div>
+      } @else {
+        <div class="relative">
+          <img
+            [src]="imagePreview"
+            alt="Category preview"
+            class="h-48 w-full rounded-lg object-cover"
+          />
+          <button
+            type="button"
+            (click)="removeImage()"
+            class="absolute right-2 top-2 rounded-full bg-red-500 p-2 text-white hover:bg-red-600"
+          >
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+      }
+    </div>
+
+    <!-- Image URL (Alternative) -->
+    <div>
+      <label for="imageUrl" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+        Or Image URL
+      </label>
+      <input
+        type="url"
+        id="imageUrl"
+        formControlName="imageUrl"
+        placeholder="https://example.com/image.jpg"
+        class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+      />
+      <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Alternative to uploading an image file</p>
+    </div>
+</div>
+    <!-- Action Buttons -->
+    <div class="flex items-center justify-end gap-3 border-t border-gray-200 pt-6 dark:border-gray-800">
+      <button
+        type="button"
+        (click)="onCancel()"
+        class="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+      >
+        Cancel
+      </button>
+      <button
+        type="submit"
+        [disabled]="categoryForm.invalid"
+        class="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        Create Category
+      </button>
+    </div>
+  </form>
+</div>

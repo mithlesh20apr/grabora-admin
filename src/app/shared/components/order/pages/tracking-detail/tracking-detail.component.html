@@ -1,0 +1,376 @@
+<div class="space-y-6">
+  @if (loading()) {
+    <div class="flex items-center justify-center p-12">
+      <div class="h-8 w-8 animate-spin rounded-full border-4 border-gray-200 border-t-blue-600 dark:border-gray-700 dark:border-t-blue-400"></div>
+    </div>
+  } @else if (error()) {
+    <div class="rounded-2xl border border-red-200 bg-red-50 p-6 dark:border-red-900 dark:bg-red-900/20">
+      <p class="text-red-800 dark:text-red-300">{{ error() }}</p>
+    </div>
+  } @else if (order()) {
+    <!-- Back Button -->
+    <button
+      (click)="goBack()"
+      class="inline-flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
+    >
+      <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+      </svg>
+      Back to Tracking List
+    </button>
+
+    <!-- Order Header -->
+    <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+      <div class="flex items-start justify-between">
+        <div>
+          <h1 class="text-2xl font-bold text-gray-800 dark:text-white/90">Order {{ order()!.orderId }}</h1>
+          <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Placed on {{ formatDate(order()!.createdAt) }}</p>
+        </div>
+        <div class="flex gap-2">
+          <app-badge [color]="getStatusBadgeColor(order()!.status)">
+            {{ order()!.status | titlecase }}
+          </app-badge>
+          <app-badge [color]="getPaymentBadgeColor(order()!.paymentStatus)">
+            {{ order()!.paymentStatus | titlecase }}
+          </app-badge>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="mt-6 flex flex-wrap gap-3">
+        <button
+          (click)="showStatusForm.set(!showStatusForm())"
+          class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+        >
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+          </svg>
+          Update Status
+        </button>
+        @if (!order()!.trackingNumber) {
+          <button
+            (click)="showTrackingForm.set(!showTrackingForm())"
+            class="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+          >
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+            </svg>
+            Add Tracking Info
+          </button>
+        }
+        <a
+          routerLink="/dashboard/refunds/create"
+          [queryParams]="{orderId: order()!.orderId}"
+          class="inline-flex items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50 dark:border-red-700 dark:bg-gray-800 dark:text-red-300 dark:hover:bg-red-900/20"
+        >
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"></path>
+          </svg>
+          Process Refund
+        </a>
+      </div>
+
+      <!-- Status Update Form -->
+      @if (showStatusForm()) {
+        <div class="mt-4 rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-800/50">
+          <h3 class="mb-3 font-medium text-gray-800 dark:text-white/90">Update Order Status</h3>
+          <div class="space-y-3">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">New Status</label>
+              <select
+                [(ngModel)]="newStatus"
+                class="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+              >
+                <option value="">Select status</option>
+                <option value="pending">Pending</option>
+                <option value="confirmed">Confirmed</option>
+                <option value="packed">Packed</option>
+                <option value="shipped">Shipped</option>
+                <option value="delivered">Delivered</option>
+                <option value="cancelled">Cancelled</option>
+                <option value="returned">Returned</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Location (optional)</label>
+              <input
+                type="text"
+                [(ngModel)]="statusLocation"
+                placeholder="e.g., Mumbai Warehouse"
+                class="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+              />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Note (optional)</label>
+              <textarea
+                [(ngModel)]="statusNote"
+                rows="2"
+                placeholder="Add a note about this status update"
+                class="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+              ></textarea>
+            </div>
+            <div class="flex gap-2">
+              <button
+                (click)="updateOrderStatus()"
+                [disabled]="!newStatus()"
+                class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+              >
+                Update Status
+              </button>
+              <button
+                (click)="showStatusForm.set(false); resetStatusForm()"
+                class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- Tracking Info Form -->
+      @if (showTrackingForm()) {
+        <div class="mt-4 rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-800/50">
+          <h3 class="mb-3 font-medium text-gray-800 dark:text-white/90">Add Tracking Information</h3>
+          <div class="space-y-3">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Tracking Number *</label>
+              <input
+                type="text"
+                [(ngModel)]="trackingNumber"
+                placeholder="e.g., 1234567890"
+                class="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+              />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Carrier *</label>
+              <input
+                type="text"
+                [(ngModel)]="carrier"
+                placeholder="e.g., FedEx, Blue Dart, Delhivery"
+                class="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+              />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Estimated Delivery (optional)</label>
+              <input
+                type="date"
+                [(ngModel)]="estimatedDelivery"
+                class="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+              />
+            </div>
+            <div class="flex gap-2">
+              <button
+                (click)="addTrackingInfo()"
+                [disabled]="!trackingNumber() || !carrier()"
+                class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+              >
+                Add Tracking
+              </button>
+              <button
+                (click)="showTrackingForm.set(false); resetTrackingForm()"
+                class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <!-- Main Content -->
+      <div class="space-y-6 lg:col-span-2">
+        <!-- Timeline -->
+        <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+          <h2 class="text-lg font-semibold text-gray-800 dark:text-white/90">Order Timeline</h2>
+          
+          <div class="mt-6 space-y-6">
+            @if (order()!.statusHistory && order()!.statusHistory!.length > 0) {
+              @for (history of order()!.statusHistory!; track $index) {
+                <div class="relative pl-8">
+                  <!-- Timeline Dot -->
+                  <div class="absolute left-0 top-1 h-6 w-6 rounded-full border-4 border-white bg-blue-600 dark:border-gray-900"></div>
+                  
+                  <!-- Timeline Line -->
+                  @if (!$last) {
+                    <div class="absolute left-3 top-7 h-full w-0.5 bg-gray-200 dark:bg-gray-700"></div>
+                  }
+                  
+                  <!-- Content -->
+                  <div>
+                    <div class="flex items-center gap-3">
+                      <app-badge [color]="getStatusBadgeColor(history.status)">
+                        {{ history.status | titlecase }}
+                      </app-badge>
+                      <span class="text-sm text-gray-500 dark:text-gray-400">{{ formatDate(history.timestamp) }}</span>
+                    </div>
+                    @if (history.location) {
+                      <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                        <svg class="inline h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                        </svg>
+                        {{ history.location }}
+                      </p>
+                    }
+                    @if (history.note) {
+                      <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">{{ history.note }}</p>
+                    }
+                  </div>
+                </div>
+              }
+            } @else {
+              <p class="text-center text-sm text-gray-500 dark:text-gray-400">No status history available</p>
+            }
+          </div>
+        </div>
+
+        <!-- Order Items -->
+        <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+          <h2 class="text-lg font-semibold text-gray-800 dark:text-white/90">Order Items</h2>
+          
+          <div class="mt-6 space-y-4">
+            @for (item of order()!.items; track $index) {
+              <div class="flex gap-4 rounded-lg border border-gray-200 p-4 dark:border-gray-700">
+                <img
+                  [src]="getProductImage(item.productId)"
+                  [alt]="getItemName(item)"
+                  class="h-20 w-20 rounded-lg object-cover"
+                />
+                <div class="flex-1">
+                  <h3 class="font-medium text-gray-800 dark:text-white/90">{{ getItemName(item) }}</h3>
+                  <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Quantity: {{ getItemQuantity(item) }}</p>
+                  @if (item.variantId) {
+                    <p class="text-sm text-gray-500 dark:text-gray-400">Variant: {{ item.variantId }}</p>
+                  }
+                </div>
+                <div class="text-right">
+                  <p class="font-medium text-gray-800 dark:text-white/90">{{ formatCurrency(getItemPrice(item), order()!.currency) }}</p>
+                  <p class="text-sm text-gray-500 dark:text-gray-400">per item</p>
+                  <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Total: {{ formatCurrency(getItemTotal(item), order()!.currency) }}</p>
+                </div>
+              </div>
+            }
+          </div>
+
+          <div class="mt-6 border-t border-gray-200 pt-4 dark:border-gray-700">
+            @if (order()!.subtotal !== undefined) {
+              <div class="flex justify-between text-sm text-gray-600 dark:text-gray-400">
+                <span>Subtotal</span>
+                <span>{{ formatCurrency(order()!.subtotal || 0, order()!.currency) }}</span>
+              </div>
+            }
+            @if (hasDiscount()) {
+              <div class="mt-2 flex justify-between text-sm text-green-600 dark:text-green-400">
+                <span>Discount</span>
+                <span>-{{ formatCurrency(getDiscount(), order()!.currency) }}</span>
+              </div>
+            }
+            @if (order()!.shippingCharges !== undefined) {
+              <div class="mt-2 flex justify-between text-sm text-gray-600 dark:text-gray-400">
+                <span>Shipping Charges</span>
+                <span>{{ formatCurrency(order()!.shippingCharges || 0, order()!.currency) }}</span>
+              </div>
+            }
+            <div class="mt-3 flex justify-between border-t border-gray-200 pt-3 text-lg font-semibold text-gray-800 dark:border-gray-700 dark:text-white/90">
+              <span>Total Amount</span>
+              <span>{{ formatCurrency(order()!.totalAmount, order()!.currency) }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sidebar -->
+      <div class="space-y-6">
+        <!-- Tracking Information -->
+        @if (order()!.trackingNumber) {
+          <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+            <h2 class="text-lg font-semibold text-gray-800 dark:text-white/90">Tracking Information</h2>
+            
+            <div class="mt-4 space-y-3">
+              <div>
+                <span class="text-sm text-gray-500 dark:text-gray-400">Tracking Number</span>
+                <p class="mt-1 font-medium text-gray-800 dark:text-white/90">{{ order()!.trackingNumber }}</p>
+              </div>
+              @if (order()!.carrier) {
+                <div>
+                  <span class="text-sm text-gray-500 dark:text-gray-400">Carrier</span>
+                  <p class="mt-1 font-medium text-gray-800 dark:text-white/90">{{ order()!.carrier }}</p>
+                </div>
+              }
+              @if (order()!.estimatedDelivery) {
+                <div>
+                  <span class="text-sm text-gray-500 dark:text-gray-400">Estimated Delivery</span>
+                  <p class="mt-1 font-medium text-gray-800 dark:text-white/90">{{ formatDateShort(order()!.estimatedDelivery) }}</p>
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- Customer Information -->
+        <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+          <h2 class="text-lg font-semibold text-gray-800 dark:text-white/90">Customer Information</h2>
+          
+          <div class="mt-4 space-y-3">
+            <div>
+              <span class="text-sm text-gray-500 dark:text-gray-400">Name</span>
+              <p class="mt-1 font-medium text-gray-800 dark:text-white/90">{{ getUserName(order()!.userId) }}</p>
+            </div>
+            <div>
+              <span class="text-sm text-gray-500 dark:text-gray-400">Email</span>
+              <p class="mt-1 font-medium text-gray-800 dark:text-white/90">{{ getUserEmail(order()!.userId) }}</p>
+            </div>
+            <div>
+              <span class="text-sm text-gray-500 dark:text-gray-400">Phone</span>
+              <p class="mt-1 font-medium text-gray-800 dark:text-white/90">{{ getUserPhone(order()!.userId) }}</p>
+            </div>
+            @if (order()!.paymentProvider) {
+              <div class="pt-3 border-t border-gray-200 dark:border-gray-700">
+                <span class="text-sm text-gray-500 dark:text-gray-400">Payment Method</span>
+                <p class="mt-1 font-medium text-gray-800 dark:text-white/90">{{ getPaymentProvider() }}</p>
+                @if (getProviderOrderId()) {
+                  <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Order ID: {{ getProviderOrderId() }}</p>
+                }
+                @if (getProviderPaymentId()) {
+                  <p class="text-xs text-gray-500 dark:text-gray-400">Payment ID: {{ getProviderPaymentId() }}</p>
+                }
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Shipping Address -->
+        @if (getAddress()) {
+          <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+            <h2 class="text-lg font-semibold text-gray-800 dark:text-white/90">Shipping Address</h2>
+            
+            <div class="mt-4 text-sm text-gray-600 dark:text-gray-400">
+              @if (order()!.address) {
+                <p class="font-medium text-gray-800 dark:text-white/90">{{ order()!.address!.name }}</p>
+                <p class="mt-1">{{ order()!.address!.phone }}</p>
+                <p class="mt-2">{{ order()!.address!.line1 }}</p>
+                @if (order()!.address!.line2) {
+                  <p>{{ order()!.address!.line2 }}</p>
+                }
+                <p>{{ order()!.address!.city }}, {{ order()!.address!.state }} {{ order()!.address!.pincode }}</p>
+                <p>{{ order()!.address!.country }}</p>
+              } @else if (order()!.shippingAddress) {
+                <p class="font-medium text-gray-800 dark:text-white/90">{{ order()!.shippingAddress!.fullName }}</p>
+                <p class="mt-1">{{ order()!.shippingAddress!.phone }}</p>
+                <p class="mt-2">{{ order()!.shippingAddress!.addressLine1 }}</p>
+                @if (order()!.shippingAddress!.addressLine2) {
+                  <p>{{ order()!.shippingAddress!.addressLine2 }}</p>
+                }
+                <p>{{ order()!.shippingAddress!.city }}, {{ order()!.shippingAddress!.state }} {{ order()!.shippingAddress!.postalCode }}</p>
+                <p>{{ order()!.shippingAddress!.country }}</p>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>

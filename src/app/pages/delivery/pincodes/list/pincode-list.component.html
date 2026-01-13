@@ -1,0 +1,519 @@
+<div class="space-y-6">
+  <!-- Header -->
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Pincode Management</h1>
+      <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Manage serviceable pincodes and delivery zones</p>
+    </div>
+    <div class="flex gap-3">
+      <button
+        (click)="showBulkModal.set(true)"
+        class="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+      >
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+        </svg>
+        Bulk Upload
+      </button>
+      <button
+        (click)="openAddModal()"
+        class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 transition-colors"
+      >
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+        </svg>
+        Add Pincode
+      </button>
+    </div>
+  </div>
+
+  <!-- Success/Error Messages -->
+  @if (actionSuccess()) {
+    <div class="flex items-center gap-3 rounded-lg border border-green-200 bg-green-50 p-4 dark:border-green-900 dark:bg-green-900/20">
+      <svg class="h-5 w-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+      </svg>
+      <p class="text-sm text-green-800 dark:text-green-300">{{ actionSuccess() }}</p>
+    </div>
+  }
+
+  @if (actionError() && !showAddModal() && !showBulkModal()) {
+    <div class="flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-900 dark:bg-red-900/20">
+      <svg class="h-5 w-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+      </svg>
+      <p class="text-sm text-red-800 dark:text-red-300">{{ actionError() }}</p>
+      <button (click)="actionError.set(null)" class="ml-auto text-red-600 hover:text-red-800">
+        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+        </svg>
+      </button>
+    </div>
+  }
+
+  <!-- Filters -->
+  <div class="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03]">
+    <div class="flex flex-col gap-4 md:flex-row md:items-center">
+      <!-- Search -->
+      <div class="flex-1">
+        <div class="relative">
+          <svg class="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+          </svg>
+          <input
+            type="text"
+            [ngModel]="searchQuery()"
+            (ngModelChange)="searchQuery.set($event)"
+            (keyup.enter)="onSearch()"
+            placeholder="Search by pincode..."
+            class="w-full rounded-lg border border-gray-300 bg-white py-2.5 pl-10 pr-4 text-sm text-gray-900 placeholder-gray-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-400"
+          />
+        </div>
+      </div>
+
+      <!-- Zone Filter -->
+      <select
+        [ngModel]="zoneFilter()"
+        (ngModelChange)="onZoneChange($event)"
+        class="rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+      >
+        @for (zone of zones; track zone.value) {
+          <option [value]="zone.value">{{ zone.label }}</option>
+        }
+      </select>
+
+      <!-- Serviceable Filter -->
+      <select
+        [ngModel]="serviceableFilter()"
+        (ngModelChange)="onServiceableChange($event)"
+        class="rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+      >
+        <option value="all">All Status</option>
+        <option value="yes">Serviceable</option>
+        <option value="no">Not Serviceable</option>
+      </select>
+
+      <!-- Search Button -->
+      <button
+        (click)="onSearch()"
+        class="inline-flex items-center gap-2 rounded-lg bg-gray-100 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+      >
+        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+        </svg>
+        Search
+      </button>
+    </div>
+  </div>
+
+  <!-- Pincodes Table -->
+  <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+    @if (loading()) {
+      <div class="flex items-center justify-center py-20">
+        <div class="h-8 w-8 animate-spin rounded-full border-4 border-gray-200 border-t-blue-600"></div>
+      </div>
+    } @else if (error()) {
+      <div class="flex flex-col items-center justify-center py-20">
+        <svg class="h-12 w-12 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+        </svg>
+        <p class="mt-4 text-gray-600 dark:text-gray-400">{{ error() }}</p>
+        <button (click)="loadPincodes()" class="mt-4 text-blue-600 hover:text-blue-700">Try again</button>
+      </div>
+    } @else if (pincodes().length === 0) {
+      <div class="flex flex-col items-center justify-center py-20">
+        <svg class="h-16 w-16 text-gray-300 dark:text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
+        </svg>
+        <p class="mt-4 text-lg font-medium text-gray-600 dark:text-gray-400">No pincodes found</p>
+        <p class="mt-1 text-sm text-gray-500">Add pincodes to manage delivery zones</p>
+      </div>
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="w-full">
+          <thead class="border-b border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-800/50">
+            <tr>
+              <th class="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">Pincode</th>
+              <th class="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">Zone</th>
+              <th class="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">Status</th>
+              <th class="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">COD</th>
+              <th class="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">Prepaid</th>
+              <th class="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">Delivery Days</th>
+              <th class="px-6 py-4 text-right text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+            @for (pincode of pincodes(); track pincode.pincode || $index) {
+              <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+                <td class="px-6 py-4">
+                  <span class="font-mono text-sm font-medium text-gray-900 dark:text-white">{{ pincode.pincode }}</span>
+                </td>
+                <td class="px-6 py-4">
+                  <span 
+                    class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium"
+                    [ngClass]="[getZoneColor(pincode.zone).bg, getZoneColor(pincode.zone).text]"
+                  >
+                    {{ formatZone(pincode.zone) }}
+                  </span>
+                </td>
+                <td class="px-6 py-4">
+                  @if (pincode.isServiceable) {
+                    <span class="inline-flex items-center gap-1 text-sm text-green-600 dark:text-green-400">
+                      <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                      </svg>
+                      Serviceable
+                    </span>
+                  } @else {
+                    <span class="inline-flex items-center gap-1 text-sm text-red-600 dark:text-red-400">
+                      <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                      </svg>
+                      Not Serviceable
+                    </span>
+                  }
+                </td>
+                <td class="px-6 py-4">
+                  @if (pincode.codAvailable) {
+                    <span class="text-green-600 dark:text-green-400">✓</span>
+                  } @else {
+                    <span class="text-gray-400">-</span>
+                  }
+                </td>
+                <td class="px-6 py-4">
+                  @if (pincode.prepaidAvailable) {
+                    <span class="text-green-600 dark:text-green-400">✓</span>
+                  } @else {
+                    <span class="text-gray-400">-</span>
+                  }
+                </td>
+                <td class="px-6 py-4 text-sm text-gray-700 dark:text-gray-300">
+                  {{ pincode.deliveryDays }} days
+                </td>
+                <td class="px-6 py-4">
+                  <div class="flex items-center justify-end gap-2">
+                    <button
+                      (click)="openAddModal(pincode)"
+                      class="rounded-lg p-2 text-blue-500 hover:bg-blue-50 hover:text-blue-700 dark:hover:bg-blue-900/20"
+                      title="Edit Pincode"
+                    >
+                      <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                      </svg>
+                    </button>
+                    <button
+                      (click)="deletePincode(pincode)"
+                      [disabled]="isProcessing('delete-' + pincode.pincode)"
+                      class="rounded-lg p-2 text-red-500 hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-900/20 disabled:opacity-50 disabled:cursor-not-allowed"
+                      title="Delete Pincode"
+                    >
+                      @if (isProcessing('delete-' + pincode.pincode)) {
+                        <svg class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                      } @else {
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                        </svg>
+                      }
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      @if (totalPages() > 1) {
+        <div class="flex items-center justify-between border-t border-gray-200 px-6 py-4 dark:border-gray-700">
+          <p class="text-sm text-gray-600 dark:text-gray-400">
+            Showing {{ (currentPage() - 1) * itemsPerPage + 1 }} to {{ Math.min(currentPage() * itemsPerPage, totalItems()) }} of {{ totalItems() }} pincodes
+          </p>
+          <div class="flex items-center gap-2">
+            <button
+              (click)="goToPage(currentPage() - 1)"
+              [disabled]="currentPage() === 1"
+              class="rounded-lg border border-gray-300 p-2 text-gray-600 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-600 dark:text-gray-400 dark:hover:bg-gray-700"
+            >
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+              </svg>
+            </button>
+            @for (page of getPageNumbers(); track page) {
+              <button
+                (click)="goToPage(page)"
+                [ngClass]="page === currentPage() ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 hover:bg-gray-100 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'"
+                class="rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium dark:border-gray-600"
+              >
+                {{ page }}
+              </button>
+            }
+            <button
+              (click)="goToPage(currentPage() + 1)"
+              [disabled]="currentPage() === totalPages()"
+              class="rounded-lg border border-gray-300 p-2 text-gray-600 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-600 dark:text-gray-400 dark:hover:bg-gray-700"
+            >
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+      }
+    }
+  </div>
+</div>
+
+<!-- Add/Edit Pincode Modal -->
+@if (showAddModal()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+    <div class="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-800">
+      <div class="flex items-center justify-between mb-6">
+        <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
+          {{ formPincode() ? 'Edit Pincode' : 'Add Pincode' }}
+        </h3>
+        <button (click)="showAddModal.set(false)" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <!-- Pincode -->
+        <div>
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Pincode *</label>
+          <div class="relative">
+            <input
+              type="text"
+              [ngModel]="formPincode()"
+              (ngModelChange)="onPincodeInput($event)"
+              maxlength="6"
+              placeholder="e.g., 400001"
+              class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400"
+            />
+            @if (pincodeLookupLoading()) {
+              <div class="absolute right-3 top-1/2 -translate-y-1/2">
+                <div class="h-4 w-4 animate-spin rounded-full border-2 border-gray-300 border-t-blue-600"></div>
+              </div>
+            }
+          </div>
+          @if (pincodeLookupError()) {
+            <p class="mt-1 text-xs text-amber-600 dark:text-amber-400">{{ pincodeLookupError() }}</p>
+          }
+          <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Enter 6-digit pincode to auto-fetch city, state & zone</p>
+        </div>
+
+        <!-- City & State -->
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">City *</label>
+            <input
+              type="text"
+              [ngModel]="formCity()"
+              (ngModelChange)="formCity.set($event)"
+              placeholder="e.g., Mumbai"
+              [class.bg-green-50]="formCity() && !pincodeLookupLoading()"
+              class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400"
+            />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">State *</label>
+            <input
+              type="text"
+              [ngModel]="formState()"
+              (ngModelChange)="formState.set($event)"
+              [class.bg-green-50]="formState() && !pincodeLookupLoading()"
+              placeholder="e.g., Maharashtra"
+              class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400"
+            />
+          </div>
+        </div>
+
+        <!-- Zone -->
+        <div>
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Zone *</label>
+          <select
+            [ngModel]="formZone()"
+            (ngModelChange)="formZone.set($event)"
+            class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+          >
+            <option value="north">North</option>
+            <option value="south">South</option>
+            <option value="east">East</option>
+            <option value="west">West</option>
+            <option value="central">Central</option>
+            <option value="local">Local</option>
+            <option value="metro">Metro</option>
+            <option value="roi">ROI (Rest of India)</option>
+            <option value="special">Special</option>
+          </select>
+        </div>
+
+        <!-- Delivery Days & Shipping Charges -->
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Delivery Days *</label>
+            <input
+              type="number"
+              [ngModel]="formDeliveryDays()"
+              (ngModelChange)="formDeliveryDays.set($event)"
+              min="1"
+              max="30"
+              class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+            />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Shipping Charges (₹) *</label>
+            <input
+              type="number"
+              [ngModel]="formShippingCharges()"
+              (ngModelChange)="formShippingCharges.set($event)"
+              min="0"
+              placeholder="e.g., 49"
+              class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+            />
+          </div>
+        </div>
+
+        <!-- Free Shipping Above -->
+        <div>
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Free Shipping Above (₹)</label>
+          <input
+            type="number"
+            [ngModel]="formFreeShippingAbove()"
+            (ngModelChange)="formFreeShippingAbove.set($event)"
+            min="0"
+            placeholder="e.g., 499"
+            class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+          />
+        </div>
+
+        <!-- Checkboxes -->
+        <div class="space-y-3">
+          <label class="flex items-center gap-3 cursor-pointer">
+            <input
+              type="checkbox"
+              [ngModel]="formIsServiceable()"
+              (ngModelChange)="formIsServiceable.set($event)"
+              class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+            />
+            <span class="text-sm text-gray-700 dark:text-gray-300">Serviceable</span>
+          </label>
+          <label class="flex items-center gap-3 cursor-pointer">
+            <input
+              type="checkbox"
+              [ngModel]="formCodAvailable()"
+              (ngModelChange)="formCodAvailable.set($event)"
+              class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+            />
+            <span class="text-sm text-gray-700 dark:text-gray-300">COD Available</span>
+          </label>
+        </div>
+
+        @if (actionError()) {
+          <p class="text-sm text-red-600">{{ actionError() }}</p>
+        }
+
+        <div class="flex gap-3 pt-4">
+          <button
+            (click)="showAddModal.set(false)"
+            class="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+          >
+            Cancel
+          </button>
+          <button
+            (click)="savePincode()"
+            [disabled]="isProcessing('save')"
+            class="flex-1 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+          >
+            @if (isProcessing('save')) {
+              <span class="flex items-center justify-center gap-2">
+                <div class="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"></div>
+                Saving...
+              </span>
+            } @else {
+              Save Pincode
+            }
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Bulk Upload Modal -->
+@if (showBulkModal()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+    <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-800">
+      <div class="flex items-center justify-between mb-6">
+        <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Bulk Upload Pincodes</h3>
+        <button (click)="showBulkModal.set(false)" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <div class="rounded-lg border-2 border-dashed border-gray-300 p-6 text-center dark:border-gray-600">
+          <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+          </svg>
+          <div class="mt-4">
+            <label class="cursor-pointer">
+              <span class="text-sm font-medium text-blue-600 hover:text-blue-700">Choose a CSV file</span>
+              <input
+                type="file"
+                accept=".csv"
+                (change)="onFileSelected($event)"
+                class="hidden"
+              />
+            </label>
+          </div>
+          @if (bulkFile()) {
+            <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">{{ bulkFile()!.name }}</p>
+          }
+        </div>
+
+        <div class="rounded-lg bg-gray-50 p-4 dark:bg-gray-700/50">
+          <p class="text-xs font-medium text-gray-700 dark:text-gray-300 mb-2">CSV Format:</p>
+          <code class="text-xs text-gray-600 dark:text-gray-400">
+            pincode,zone,isServiceable,codAvailable,prepaidAvailable,deliveryDays
+          </code>
+        </div>
+
+        @if (actionError()) {
+          <p class="text-sm text-red-600">{{ actionError() }}</p>
+        }
+
+        <div class="flex gap-3 pt-4">
+          <button
+            (click)="showBulkModal.set(false)"
+            class="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+          >
+            Cancel
+          </button>
+          <button
+            (click)="uploadBulkFile()"
+            [disabled]="!bulkFile() || bulkUploading()"
+            class="flex-1 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+          >
+            @if (bulkUploading()) {
+              <span class="flex items-center justify-center gap-2">
+                <div class="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"></div>
+                Uploading...
+              </span>
+            } @else {
+              Upload
+            }
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}

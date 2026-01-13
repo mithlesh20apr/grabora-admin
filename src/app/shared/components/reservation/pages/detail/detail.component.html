@@ -1,0 +1,211 @@
+<div class="rounded-lg border border-gray-200 bg-white shadow-theme-xs dark:border-gray-800 dark:bg-gray-900">
+  @if (isLoading) {
+    <div class="flex items-center justify-center p-12">
+      <div class="text-center">
+        <div class="mx-auto h-12 w-12 animate-spin rounded-full border-4 border-blue-600 border-t-transparent"></div>
+        <p class="mt-4 text-sm text-gray-500 dark:text-gray-400">Loading reservation details...</p>
+      </div>
+    </div>
+  } @else if (currentReservation) {
+    <div class="border-b border-gray-200 px-6 py-4 dark:border-gray-800">
+      <div class="flex items-start justify-between">
+        <div>
+          <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Reservation Details</h3>
+          <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ currentReservation.reservationId }}</p>
+        </div>
+        <span 
+          class="inline-flex rounded-full px-3 py-1 text-sm font-semibold"
+          [ngClass]="getStatusClass(currentReservation.status)"
+        >
+          {{ currentReservation.status | titlecase }}
+        </span>
+      </div>
+    </div>
+
+    <div class="p-6">
+      <!-- Reservation Info -->
+      <div class="mb-6 grid grid-cols-1 gap-4 rounded-lg bg-gray-50 p-4 dark:bg-gray-800 md:grid-cols-3">
+        <div>
+          <label class="text-xs font-medium uppercase text-gray-500 dark:text-gray-400">User ID</label>
+          <p class="mt-1 text-sm font-medium text-gray-900 dark:text-white">{{ currentReservation.userId }}</p>
+        </div>
+        <div>
+          <label class="text-xs font-medium uppercase text-gray-500 dark:text-gray-400">Created At</label>
+          <p class="mt-1 text-sm font-medium text-gray-900 dark:text-white">{{ currentReservation.createdAt | date:'short' }}</p>
+        </div>
+        <div>
+          <label class="text-xs font-medium uppercase text-gray-500 dark:text-gray-400">Expires At</label>
+          <p class="mt-1 text-sm font-medium text-gray-900 dark:text-white">{{ currentReservation.expiresAt | date:'short' }}</p>
+        </div>
+      </div>
+
+      <form [formGroup]="reservationForm" (ngSubmit)="onSubmit()" class="space-y-6">
+        <!-- Expiry Date (Editable) -->
+        @if (isEditing) {
+          <div>
+            <label for="expiresAt" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              Expires At <span class="text-red-500">*</span>
+            </label>
+            <input
+              type="datetime-local"
+              id="expiresAt"
+              formControlName="expiresAt"
+              class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+            />
+          </div>
+        }
+
+        <!-- Items Section -->
+        <div class="rounded-lg border border-gray-200 p-4 dark:border-gray-700">
+          <h4 class="mb-4 text-sm font-semibold text-gray-900 dark:text-white">Reservation Items</h4>
+
+          @for (item of items.controls; track $index) {
+            <div [formGroup]="$any(item)" class="mb-4 rounded-lg border border-gray-200 p-4 dark:border-gray-700">
+              <div class="mb-3">
+                <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Item {{ $index + 1 }}</span>
+              </div>
+
+              <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
+                <div>
+                  <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">SKU</label>
+                  <input
+                    type="text"
+                    formControlName="sku"
+                    class="w-full rounded-lg border border-gray-300 bg-gray-100 px-3 py-2 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                    readonly
+                  />
+                </div>
+
+                <div>
+                  <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Quantity</label>
+                  <input
+                    type="number"
+                    formControlName="qty"
+                    min="1"
+                    class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                    [class.bg-gray-100]="!isEditing"
+                    [readonly]="!isEditing"
+                  />
+                </div>
+
+                <div>
+                  <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Unit Price</label>
+                  <input
+                    type="number"
+                    formControlName="unitPrice"
+                    min="0"
+                    step="0.01"
+                    class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                    [class.bg-gray-100]="!isEditing"
+                    [readonly]="!isEditing"
+                  />
+                </div>
+              </div>
+
+              <div class="mt-2 text-right text-sm font-medium text-gray-900 dark:text-white">
+                Subtotal: ${{ (item.get('qty')?.value || 0) * (item.get('unitPrice')?.value || 0) | number:'1.2-2' }}
+              </div>
+            </div>
+          }
+
+          <div class="mt-4 rounded-lg bg-gray-50 p-4 dark:bg-gray-800">
+            <div class="flex items-center justify-between text-sm">
+              <span class="font-medium text-gray-700 dark:text-gray-300">Total Quantity:</span>
+              <span class="font-semibold text-gray-900 dark:text-white">{{ getTotalQuantity() }} items</span>
+            </div>
+            <div class="mt-2 flex items-center justify-between text-base">
+              <span class="font-semibold text-gray-900 dark:text-white">Total Value:</span>
+              <span class="text-lg font-bold text-blue-600 dark:text-blue-400">${{ getTotalValue() | number:'1.2-2' }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Notes -->
+        <div>
+          <label for="notes" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+            Notes
+          </label>
+          <textarea
+            id="notes"
+            formControlName="notes"
+            rows="3"
+            class="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+            [class.bg-gray-100]="!isEditing"
+            [readonly]="!isEditing"
+          ></textarea>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex items-center justify-between gap-3 border-t border-gray-200 pt-6 dark:border-gray-800">
+          <div class="flex gap-2">
+            @if (currentReservation.status === 'reserved' && !isEditing) {
+              <button
+                type="button"
+                (click)="onFulfill()"
+                class="inline-flex items-center gap-2 rounded-lg bg-green-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-green-700"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                  <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+                </svg>
+                Fulfill
+              </button>
+              <button
+                type="button"
+                (click)="onCancelReservation()"
+                class="inline-flex items-center gap-2 rounded-lg bg-yellow-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-yellow-700"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                  <path fill-rule="evenodd" d="M13.477 14.89A6 6 0 015.11 6.524l8.367 8.368zm1.414-1.414L6.524 5.11a6 6 0 018.367 8.367zM18 10a8 8 0 11-16 0 8 8 0 0116 0z" clip-rule="evenodd" />
+                </svg>
+                Cancel
+              </button>
+            }
+            <button
+              type="button"
+              (click)="onDelete()"
+              class="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-red-700"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
+              </svg>
+              Delete
+            </button>
+          </div>
+
+          <div class="flex gap-3">
+            <button
+              type="button"
+              (click)="onCancel()"
+              class="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+            >
+              {{ isEditing ? 'Cancel' : 'Back' }}
+            </button>
+            @if (currentReservation.status === 'reserved') {
+              @if (isEditing) {
+                <button
+                  type="submit"
+                  [disabled]="reservationForm.invalid"
+                  class="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Save Changes
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  (click)="toggleEdit()"
+                  class="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700"
+                >
+                  Edit Reservation
+                </button>
+              }
+            }
+          </div>
+        </div>
+      </form>
+    </div>
+  } @else {
+    <div class="p-12 text-center">
+      <p class="text-sm text-gray-500 dark:text-gray-400">Reservation not found</p>
+    </div>
+  }
+</div>

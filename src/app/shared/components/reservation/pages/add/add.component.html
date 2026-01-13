@@ -1,0 +1,243 @@
+<div class="rounded-lg border border-gray-200 bg-white shadow-theme-xs dark:border-gray-800 dark:bg-gray-900">
+  <div class="border-b border-gray-200 px-6 py-4 dark:border-gray-800">
+    <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Create New Reservation</h3>
+    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Reserve inventory items for a user</p>
+  </div>
+
+  <form [formGroup]="reservationForm" (ngSubmit)="onSubmit()" class="space-y-6 p-6">
+    <!-- Reservation ID & User ID -->
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div>
+        <label for="reservationId" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+          Reservation ID <span class="text-red-500">*</span>
+        </label>
+        <input
+          type="text"
+          id="reservationId"
+          formControlName="reservationId"
+          placeholder="RES-001"
+          class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+          [class.border-red-500]="reservationForm.get('reservationId')?.invalid && reservationForm.get('reservationId')?.touched"
+        />
+        @if (reservationForm.get('reservationId')?.invalid && reservationForm.get('reservationId')?.touched) {
+          <p class="mt-1 text-xs text-red-500">Reservation ID is required (uppercase, numbers, dashes)</p>
+        }
+      </div>
+
+      <div class="relative">
+        <label for="userSearch" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+          User <span class="text-red-500">*</span>
+        </label>
+        <div class="relative">
+          <input
+            type="text"
+            id="userSearch"
+            [formControl]="userSearchControl"
+            (focus)="onUserSearchFocus()"
+            (blur)="onUserSearchBlur()"
+            placeholder="Search by email, username, or ID..."
+            class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+            [class.border-red-500]="reservationForm.get('userId')?.invalid && reservationForm.get('userId')?.touched"
+          />
+          <svg class="absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+        </div>
+        
+        <!-- User Dropdown -->
+        @if (showUserDropdown) {
+          <div class="absolute z-10 mt-1 max-h-60 w-full overflow-auto rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-800">
+            @for (user of filteredUsers$ | async; track user._id) {
+              <button
+                type="button"
+                (click)="selectUser(user)"
+                class="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-gray-50 dark:hover:bg-gray-700"
+              >
+                <div class="flex-1 min-w-0">
+                  <p class="text-sm font-medium text-gray-900 dark:text-white truncate">
+                    {{ user.fullName || user.username || 'No name' }}
+                  </p>
+                  <p class="text-xs text-gray-500 dark:text-gray-400 truncate">{{ user.email }}</p>
+                  <p class="text-xs text-gray-400 dark:text-gray-500">ID: {{ user._id }}</p>
+                </div>
+              </button>
+            } @empty {
+              <div class="px-4 py-3 text-sm text-gray-500 dark:text-gray-400">
+                No users found
+              </div>
+            }
+          </div>
+        }
+        
+        @if (selectedUser) {
+          <div class="mt-2 flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-2 dark:bg-blue-900/20">
+            <svg class="h-4 w-4 text-blue-600 dark:text-blue-400" fill="currentColor" viewBox="0 0 20 20">
+              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+            </svg>
+            <span class="text-sm text-blue-700 dark:text-blue-300">
+              Selected: {{ selectedUser.fullName || selectedUser.username }} ({{ selectedUser.email }})
+            </span>
+          </div>
+        }
+        
+        @if (reservationForm.get('userId')?.invalid && reservationForm.get('userId')?.touched) {
+          <p class="mt-1 text-xs text-red-500">User selection is required</p>
+        }
+        
+        <!-- Hidden input for form validation -->
+        <input type="hidden" formControlName="userId" />
+      </div>
+    </div>
+
+    <!-- Expiry Date -->
+    <div>
+      <label for="expiresAt" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+        Expires At <span class="text-red-500">*</span>
+      </label>
+      <input
+        type="datetime-local"
+        id="expiresAt"
+        formControlName="expiresAt"
+        class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+        [class.border-red-500]="reservationForm.get('expiresAt')?.invalid && reservationForm.get('expiresAt')?.touched"
+      />
+      @if (reservationForm.get('expiresAt')?.invalid && reservationForm.get('expiresAt')?.touched) {
+        <p class="mt-1 text-xs text-red-500">Expiry date and time is required</p>
+      }
+    </div>
+
+    <!-- Items Section -->
+    <div class="rounded-lg border border-gray-200 p-4 dark:border-gray-700">
+      <div class="mb-4 flex items-center justify-between">
+        <h4 class="text-sm font-semibold text-gray-900 dark:text-white">Reservation Items</h4>
+        <button
+          type="button"
+          (click)="addItem()"
+          class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" fill="none">
+            <path d="M5 10H15M10 5V15" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+          Add Item
+        </button>
+      </div>
+
+      @if (items.length === 0) {
+        <p class="text-sm text-gray-500 dark:text-gray-400">No items added yet</p>
+      }
+
+      @for (item of items.controls; track $index) {
+        <div [formGroup]="$any(item)" class="mb-4 rounded-lg border border-gray-200 p-4 dark:border-gray-700">
+          <div class="mb-3 flex items-center justify-between">
+            <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Item {{ $index + 1 }}</span>
+            <button
+              type="button"
+              (click)="removeItem($index)"
+              class="text-red-600 hover:text-red-700"
+            >
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+              </svg>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
+            <div>
+              <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">SKU *</label>
+              <input
+                type="text"
+                formControlName="sku"
+                placeholder="PRD-001-BLK-L"
+                class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                [class.border-red-500]="item.get('sku')?.invalid && item.get('sku')?.touched"
+              />
+              @if (item.get('sku')?.invalid && item.get('sku')?.touched) {
+                <p class="mt-1 text-xs text-red-500">SKU is required</p>
+              }
+            </div>
+
+            <div>
+              <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Quantity *</label>
+              <input
+                type="number"
+                formControlName="qty"
+                placeholder="1"
+                min="1"
+                class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                [class.border-red-500]="item.get('qty')?.invalid && item.get('qty')?.touched"
+              />
+              @if (item.get('qty')?.invalid && item.get('qty')?.touched) {
+                <p class="mt-1 text-xs text-red-500">Valid quantity required (min 1)</p>
+              }
+            </div>
+
+            <div>
+              <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Unit Price *</label>
+              <input
+                type="number"
+                formControlName="unitPrice"
+                placeholder="0.00"
+                min="0"
+                step="0.01"
+                class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                [class.border-red-500]="item.get('unitPrice')?.invalid && item.get('unitPrice')?.touched"
+              />
+              @if (item.get('unitPrice')?.invalid && item.get('unitPrice')?.touched) {
+                <p class="mt-1 text-xs text-red-500">Valid price required</p>
+              }
+            </div>
+          </div>
+
+          <div class="mt-2 text-right text-sm font-medium text-gray-900 dark:text-white">
+            Subtotal: ${{ (item.get('qty')?.value || 0) * (item.get('unitPrice')?.value || 0) | number:'1.2-2' }}
+          </div>
+        </div>
+      }
+
+      @if (items.length > 0) {
+        <div class="mt-4 rounded-lg bg-gray-50 p-4 dark:bg-gray-800">
+          <div class="flex items-center justify-between text-sm">
+            <span class="font-medium text-gray-700 dark:text-gray-300">Total Quantity:</span>
+            <span class="font-semibold text-gray-900 dark:text-white">{{ getTotalQuantity() }} items</span>
+          </div>
+          <div class="mt-2 flex items-center justify-between text-base">
+            <span class="font-semibold text-gray-900 dark:text-white">Total Value:</span>
+            <span class="text-lg font-bold text-blue-600 dark:text-blue-400">${{ getTotalValue() | number:'1.2-2' }}</span>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Notes -->
+    <div>
+      <label for="notes" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+        Notes
+      </label>
+      <textarea
+        id="notes"
+        formControlName="notes"
+        rows="3"
+        placeholder="Additional notes or comments"
+        class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+      ></textarea>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="flex items-center justify-end gap-3 border-t border-gray-200 pt-6 dark:border-gray-800">
+      <button
+        type="button"
+        (click)="onCancel()"
+        class="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+      >
+        Cancel
+      </button>
+      <button
+        type="submit"
+        [disabled]="reservationForm.invalid"
+        class="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        Create Reservation
+      </button>
+    </div>
+  </form>
+</div>

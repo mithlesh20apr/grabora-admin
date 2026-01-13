@@ -1,0 +1,87 @@
+<div class="p-6">
+      <div class="mb-6">
+        <h1 class="text-2xl font-bold text-gray-900 dark:text-white">SLA Violations</h1>
+        <p class="text-gray-600 dark:text-gray-400 mt-1">Orders that have breached service level agreements</p>
+      </div>
+
+      <!-- Alert Banner -->
+      <div *ngIf="criticalCount > 0" class="bg-red-100 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-lg p-4 mb-6">
+        <div class="flex items-center">
+          <svg class="w-6 h-6 text-red-600 dark:text-red-400 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+          </svg>
+          <div>
+            <p class="font-semibold text-red-800 dark:text-red-200">{{ criticalCount }} Critical SLA Violations</p>
+            <p class="text-sm text-red-700 dark:text-red-300">These orders require immediate attention</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+          <div class="text-sm text-gray-500 dark:text-gray-400">Total Violations</div>
+          <div class="text-2xl font-bold text-red-600 dark:text-red-400">{{ violations.length }}</div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+          <div class="text-sm text-gray-500 dark:text-gray-400">Late Shipment</div>
+          <div class="text-2xl font-bold text-orange-600 dark:text-orange-400">{{ getLateShipment() }}</div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+          <div class="text-sm text-gray-500 dark:text-gray-400">Late Delivery</div>
+          <div class="text-2xl font-bold text-yellow-600 dark:text-yellow-400">{{ getLateDelivery() }}</div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+          <div class="text-sm text-gray-500 dark:text-gray-400">Response Time</div>
+          <div class="text-2xl font-bold text-purple-600 dark:text-purple-400">{{ getResponseTime() }}</div>
+        </div>
+      </div>
+
+      <!-- Loading State -->
+      <div *ngIf="loading" class="flex justify-center py-12">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+
+      <!-- Violations List -->
+      <div *ngIf="!loading" class="space-y-4">
+        <div *ngFor="let violation of violations" class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
+          <div class="flex items-start justify-between">
+            <div>
+              <div class="flex items-center gap-3">
+                <span class="font-mono text-sm text-gray-900 dark:text-white">{{ violation.order.orderNumber }}</span>
+                <span [ngClass]="getSeverityClass(violation.severity)" class="px-2 py-0.5 text-xs rounded-full">
+                  {{ violation.severity | titlecase }}
+                </span>
+              </div>
+              <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">{{ violation.type }}</p>
+              <div class="flex items-center gap-4 mt-2 text-sm text-gray-500 dark:text-gray-400">
+                <span>Seller: {{ violation.seller.storeName || 'Unknown' }}</span>
+                <span>•</span>
+                <span>Delay: {{ violation.delayHours }}h</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="text-right">
+                <p class="text-xs text-gray-500 dark:text-gray-400">Severity</p>
+                <p class="text-sm text-red-600 dark:text-red-400">{{ violation.message }}</p>
+              </div>
+              <div class="flex gap-2">
+                <button (click)="escalateOrder(violation)" class="px-3 py-1.5 bg-red-600 text-white text-sm rounded-lg hover:bg-red-700">
+                  Escalate
+                </button>
+                <a [routerLink]="['/dashboard/admin/orders', violation.order._id]" class="px-3 py-1.5 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-sm rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600">
+                  View
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div *ngIf="violations.length === 0" class="text-center py-12 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
+          <svg class="w-16 h-16 mx-auto text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          <p class="text-gray-500 dark:text-gray-400 mt-4">No SLA violations - Great job!</p>
+        </div>
+      </div>
+    </div>

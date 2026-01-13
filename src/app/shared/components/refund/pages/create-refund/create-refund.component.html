@@ -1,0 +1,338 @@
+<div class="space-y-6">
+  <!-- Back Button -->
+  <button
+    (click)="goBack()"
+    class="inline-flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
+  >
+    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+    </svg>
+    Back to Refunds
+  </button>
+
+  <!-- Page Header -->
+  <div>
+    <h1 class="text-2xl font-bold text-gray-800 dark:text-white/90">Create New Refund</h1>
+    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Process a refund for an order</p>
+  </div>
+
+  <!-- Success Message -->
+  @if (success()) {
+    <div class="rounded-2xl border border-green-200 bg-green-50 p-6 dark:border-green-900 dark:bg-green-900/20">
+      <div class="flex items-center gap-3">
+        <svg class="h-6 w-6 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+        </svg>
+        <div>
+          <p class="font-medium text-green-800 dark:text-green-300">Refund created successfully!</p>
+          <p class="text-sm text-green-600 dark:text-green-400">Redirecting to refund details...</p>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Error Message -->
+  @if (error()) {
+    <div class="rounded-2xl border border-red-200 bg-red-50 p-6 dark:border-red-900 dark:bg-red-900/20">
+      <p class="text-red-800 dark:text-red-300">{{ error() }}</p>
+    </div>
+  }
+
+  <!-- Create Refund Form -->
+  <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+    <form (ngSubmit)="onSubmit()" class="space-y-6">
+      <!-- Order Search -->
+      <div>
+        <label class="block mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">
+          Search Order <span class="text-red-500">*</span>
+        </label>
+        <div class="relative">
+          <!-- Search Input -->
+          <div class="relative">
+            <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+              <svg class="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+              </svg>
+            </div>
+            <input
+              type="text"
+              [value]="searchQuery()"
+              (input)="onSearchInput($any($event.target).value)"
+              (focus)="showDropdown.set(searchResults().length > 0)"
+              name="searchQuery"
+              placeholder="Type Order ID or Customer Name..."
+              class="block w-full rounded-lg border border-gray-300 bg-white py-3 pl-10 pr-12 text-sm placeholder-gray-400 transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+              [class.border-blue-500]="selectedOrder()"
+              [class.ring-2]="selectedOrder()"
+              [class.ring-blue-500]="selectedOrder()" />
+            <!-- Loading Spinner -->
+            @if (searchLoading()) {
+              <div class="absolute inset-y-0 right-0 flex items-center pr-3">
+                <svg class="h-5 w-5 animate-spin text-blue-600 dark:text-blue-400" fill="none" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+              </div>
+            }
+            <!-- Clear Button -->
+            @if (selectedOrder() && !searchLoading()) {
+              <button
+                type="button"
+                (click)="clearSelection()"
+                class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 transition hover:text-gray-600 dark:hover:text-gray-300"
+              >
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+              </button>
+            }
+          </div>
+
+          <!-- Search Results Dropdown -->
+          @if (showDropdown() && searchResults().length > 0) {
+            <div class="absolute z-20 mt-2 w-full overflow-hidden rounded-lg border border-gray-200 bg-white shadow-xl dark:border-gray-700 dark:bg-gray-800">
+              <div class="max-h-80 overflow-y-auto">
+                @for (order of searchResults(); track order._id) {
+                  <button
+                    type="button"
+                    (click)="selectOrder(order)"
+                    class="group w-full border-b border-gray-100 px-4 py-3.5 text-left transition hover:bg-blue-50 dark:border-gray-700 dark:hover:bg-gray-700/50 last:border-0"
+                  >
+                    <div class="flex items-start justify-between gap-3">
+                      <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-2">
+                          <svg class="h-4 w-4 flex-shrink-0 text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                          </svg>
+                          <p class="truncate font-medium text-gray-900 group-hover:text-blue-600 dark:text-white/90 dark:group-hover:text-blue-400">
+                            {{ order.orderId }}
+                          </p>
+                        </div>
+                        <div class="mt-1 flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
+                          <svg class="h-3.5 w-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                          </svg>
+                          <span class="truncate">{{ getAddress(order)?.name || 'Customer' }}</span>
+                        </div>
+                        <div class="mt-1 flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
+                          <svg class="h-3.5 w-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                          </svg>
+                          {{ formatCurrency(order.totalAmount, order.currency) }}
+                        </div>
+                      </div>
+                      <span 
+                        class="flex-shrink-0 rounded-full px-2.5 py-1 text-xs font-medium"
+                        [ngClass]="{
+                          'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400': order.status === 'delivered',
+                          'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400': order.status === 'shipped',
+                          'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400': order.status === 'pending' || order.status === 'confirmed' || order.status === 'packed'
+                        }"
+                      >
+                        {{ order.status | titlecase }}
+                      </span>
+                    </div>
+                  </button>
+                } @empty {
+                  <div class="px-4 py-8 text-center">
+                    <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                    <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">No orders found</p>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+        <p class="mt-2 flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
+          <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+          </svg>
+          Start typing to search and select an order
+        </p>
+      </div>
+
+      <!-- Selected Order Info -->
+      @if (selectedOrder()) {
+        <div class="rounded-xl border-2 border-blue-200 bg-gradient-to-br from-blue-50 to-blue-50/50 p-5 dark:border-blue-800 dark:from-blue-900/20 dark:to-blue-900/10">
+          <div class="flex items-start gap-4">
+            <div class="flex-shrink-0">
+              <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-600 dark:bg-blue-500">
+                <svg class="h-5 w-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+              </div>
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-sm font-semibold text-blue-900 dark:text-blue-200">Order Selected</p>
+              <div class="mt-3 grid gap-3 sm:grid-cols-2">
+                <div class="flex items-start gap-2">
+                  <svg class="h-4 w-4 mt-0.5 flex-shrink-0 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"></path>
+                  </svg>
+                  <div class="min-w-0">
+                    <p class="text-xs text-blue-700 dark:text-blue-300">Order ID</p>
+                    <p class="truncate text-sm font-medium text-blue-900 dark:text-blue-100">{{ selectedOrder()!.orderId }}</p>
+                  </div>
+                </div>
+                <div class="flex items-start gap-2">
+                  <svg class="h-4 w-4 mt-0.5 flex-shrink-0 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                  </svg>
+                  <div class="min-w-0">
+                    <p class="text-xs text-blue-700 dark:text-blue-300">Customer</p>
+                    <p class="truncate text-sm font-medium text-blue-900 dark:text-blue-100">{{ getAddress(selectedOrder()!)?.name }}</p>
+                  </div>
+                </div>
+                <div class="flex items-start gap-2">
+                  <svg class="h-4 w-4 mt-0.5 flex-shrink-0 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                  </svg>
+                  <div class="min-w-0">
+                    <p class="text-xs text-blue-700 dark:text-blue-300">Total Amount</p>
+                    <p class="text-sm font-semibold text-blue-900 dark:text-blue-100">{{ formatCurrency(selectedOrder()!.totalAmount, selectedOrder()!.currency) }}</p>
+                  </div>
+                </div>
+                <div class="flex items-start gap-2">
+                  <svg class="h-4 w-4 mt-0.5 flex-shrink-0 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                  </svg>
+                  <div class="min-w-0">
+                    <p class="text-xs text-blue-700 dark:text-blue-300">Status</p>
+                    <p class="text-sm font-medium text-blue-900 dark:text-blue-100">{{ selectedOrder()!.status | titlecase }}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- Refund Type -->
+      <div>
+        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">
+          Refund Type <span class="text-red-500">*</span>
+        </label>
+        <div class="mt-2 flex gap-4">
+          <label class="flex items-center">
+            <input
+              type="radio"
+              [(ngModel)]="refundType"
+              name="refundType"
+              value="full"
+              (change)="onTypeChange()"
+              class="h-4 w-4 text-blue-600 focus:ring-blue-500"
+            />
+            <span class="ml-2 text-sm text-gray-700 dark:text-gray-300">Full Refund</span>
+          </label>
+          <label class="flex items-center">
+            <input
+              type="radio"
+              [(ngModel)]="refundType"
+              name="refundType"
+              value="partial"
+              (change)="onTypeChange()"
+              class="h-4 w-4 text-blue-600 focus:ring-blue-500"
+            />
+            <span class="ml-2 text-sm text-gray-700 dark:text-gray-300">Partial Refund</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Amount -->
+      <div>
+        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">
+          Refund Amount <span class="text-red-500">*</span>
+        </label>
+        <div class="mt-1 flex gap-3">
+          <input
+            type="number"
+            [(ngModel)]="amount"
+            name="amount"
+            required
+            min="0"
+            step="0.01"
+            placeholder="0.00"
+            class="flex-1 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+          />
+          <select
+            [(ngModel)]="currency"
+            name="currency"
+            class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+          >
+            <option value="INR">INR</option>
+            <option value="USD">USD</option>
+            <option value="EUR">EUR</option>
+            <option value="GBP">GBP</option>
+          </select>
+        </div>
+        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Enter the amount to be refunded</p>
+      </div>
+
+      <!-- Reason -->
+      <div>
+        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">
+          Reason
+        </label>
+        <textarea
+          [(ngModel)]="reason"
+          name="reason"
+          rows="4"
+          placeholder="Optional: Provide a reason for the refund"
+          class="mt-1 w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+        ></textarea>
+        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">This will be visible to the customer</p>
+      </div>
+
+      <!-- Info Box -->
+      <div class="rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-900 dark:bg-blue-900/20">
+        <div class="flex gap-3">
+          <svg class="h-5 w-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+          </svg>
+          <div class="text-sm text-blue-800 dark:text-blue-300">
+            <p class="font-medium">Important Information:</p>
+            <ul class="mt-2 list-disc list-inside space-y-1">
+              <li>The refund will be processed through the payment provider (e.g., Razorpay)</li>
+              <li>Processing time may vary depending on the payment method</li>
+              <li>Customer will receive a notification once the refund is processed</li>
+              <li>Full refunds will refund the entire order amount</li>
+              <li>Partial refunds allow you to specify a custom amount</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex gap-3 pt-4">
+        <button
+          type="submit"
+          [disabled]="loading() || success()"
+          class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-6 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          @if (loading()) {
+            <svg class="h-4 w-4 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            Processing...
+          } @else {
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+            </svg>
+            Create Refund
+          }
+        </button>
+        <button
+          type="button"
+          (click)="goBack()"
+          [disabled]="loading()"
+          class="rounded-lg border border-gray-300 bg-white px-6 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+        >
+          Cancel
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

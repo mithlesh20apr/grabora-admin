@@ -1,0 +1,187 @@
+<div class="p-6">
+  <div class="flex justify-between items-center mb-6">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Featured Sellers</h1>
+      <p class="text-gray-600 dark:text-gray-400 mt-1">Manage featured seller placements and promotions</p>
+    </div>
+    <button (click)="showAddModal = true" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center gap-2">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+      </svg>
+      Add Featured Seller
+    </button>
+  </div>
+
+  <!-- Placement Sections -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+    <!-- Homepage Banner -->
+    <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
+      <div class="p-4 border-b border-gray-200 dark:border-gray-700">
+        <h2 class="font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+          <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+          </svg>
+          Homepage Banner
+        </h2>
+        <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Max 3 spots</p>
+      </div>
+      <div class="p-4 space-y-3">
+        <div *ngFor="let seller of getByPlacement('homepage_banner'); let i = index" class="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+          <div class="flex items-center gap-3">
+            <span class="w-8 h-8 flex items-center justify-center bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-full font-bold">{{ i + 1 }}</span>
+            <div>
+              <p class="font-medium text-gray-900 dark:text-white">{{ seller.storeName }}</p>
+              <p class="text-xs text-gray-500 dark:text-gray-400">{{ seller.startDate | date:'mediumDate' }} - {{ seller.endDate | date:'mediumDate' }}</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span [ngClass]="getStatusClass(seller.isActive ? 'active' : 'inactive')" class="px-2 py-0.5 text-xs rounded-full">{{ seller.isActive ? 'Active' : 'Inactive' }}</span>
+            <button (click)="removeFeatured(seller)" class="p-1 text-red-600 hover:bg-red-100 dark:hover:bg-red-900/30 rounded">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div *ngIf="getByPlacement('homepage_banner').length === 0" class="text-center py-4 text-gray-500 dark:text-gray-400">
+          No featured sellers
+        </div>
+      </div>
+    </div>
+
+    <!-- Category Spotlight -->
+    <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
+      <div class="p-4 border-b border-gray-200 dark:border-gray-700">
+        <h2 class="font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+          <svg class="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
+          </svg>
+          Category Spotlight
+        </h2>
+        <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Max 5 spots</p>
+      </div>
+      <div class="p-4 space-y-3">
+        <div *ngFor="let seller of getByPlacement('category_spotlight'); let i = index" class="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+          <div class="flex items-center gap-3">
+            <span class="w-8 h-8 flex items-center justify-center bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400 rounded-full font-bold">{{ i + 1 }}</span>
+            <div>
+              <p class="font-medium text-gray-900 dark:text-white">{{ seller.storeName }}</p>
+              <p class="text-xs text-gray-500 dark:text-gray-400">{{ seller.startDate | date:'mediumDate' }} - {{ seller.endDate | date:'mediumDate' }}</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span [ngClass]="getStatusClass(seller.isActive ? 'active' : 'inactive')" class="px-2 py-0.5 text-xs rounded-full">{{ seller.isActive ? 'Active' : 'Inactive' }}</span>
+            <button (click)="removeFeatured(seller)" class="p-1 text-red-600 hover:bg-red-100 dark:hover:bg-red-900/30 rounded">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div *ngIf="getByPlacement('category_spotlight').length === 0" class="text-center py-4 text-gray-500 dark:text-gray-400">
+          No featured sellers
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Search Results Boost -->
+  <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
+    <div class="p-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
+      <div>
+        <h2 class="font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+          <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+          Search Results Boost
+        </h2>
+        <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Sellers with boosted search visibility</p>
+      </div>
+    </div>
+    <div class="p-4">
+      <div class="overflow-x-auto">
+        <table class="w-full">
+          <thead class="bg-gray-50 dark:bg-gray-700">
+            <tr>
+              <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Seller</th>
+              <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Boost Level</th>
+              <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Duration</th>
+              <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Status</th>
+              <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+            <tr *ngFor="let seller of getByPlacement('search_boost')" class="hover:bg-gray-50 dark:hover:bg-gray-700/50">
+              <td class="px-4 py-3">
+                <p class="font-medium text-gray-900 dark:text-white">{{ seller.storeName }}</p>
+              </td>
+              <td class="px-4 py-3">
+                <div class="flex items-center gap-1">
+                  <span *ngFor="let _ of [].constructor(seller.position || 1)" class="text-yellow-500">★</span>
+                </div>
+              </td>
+              <td class="px-4 py-3 text-gray-600 dark:text-gray-400">
+                {{ seller.startDate | date:'shortDate' }} - {{ seller.endDate | date:'shortDate' }}
+              </td>
+              <td class="px-4 py-3">
+                <span [ngClass]="getStatusClass(seller.isActive ? 'active' : 'inactive')" class="px-2 py-0.5 text-xs rounded-full">{{ seller.isActive ? 'Active' : 'Inactive' }}</span>
+              </td>
+              <td class="px-4 py-3">
+                <button (click)="removeFeatured(seller)" class="text-red-600 hover:text-red-800 text-sm">Remove</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <div *ngIf="getByPlacement('search_boost').length === 0" class="text-center py-8 text-gray-500 dark:text-gray-400">
+          No search boosts active
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Featured Seller Modal -->
+  <div *ngIf="showAddModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+    <div class="bg-white dark:bg-gray-800 rounded-lg w-full max-w-md mx-4">
+      <div class="p-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
+        <h3 class="font-semibold text-gray-900 dark:text-white">Add Featured Seller</h3>
+        <button (click)="showAddModal = false" class="text-gray-500 hover:text-gray-700">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="p-4 space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Seller ID</label>
+          <input type="text" [(ngModel)]="newFeatured.sellerId" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white" placeholder="Enter seller ID">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Placement</label>
+          <select [(ngModel)]="newFeatured.placement" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+            <option value="homepage_banner">Homepage Banner</option>
+            <option value="category_spotlight">Category Spotlight</option>
+            <option value="search_boost">Search Boost</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Start Date</label>
+            <input type="date" [(ngModel)]="newFeatured.startDate" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">End Date</label>
+            <input type="date" [(ngModel)]="newFeatured.endDate" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Priority (1-5)</label>
+          <input type="number" [(ngModel)]="newFeatured.priority" min="1" max="5" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+        </div>
+      </div>
+      <div class="p-4 border-t border-gray-200 dark:border-gray-700 flex justify-end gap-3">
+        <button (click)="showAddModal = false" class="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">Cancel</button>
+        <button (click)="addFeaturedSeller()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">Add Seller</button>
+      </div>
+    </div>
+  </div>
+</div>

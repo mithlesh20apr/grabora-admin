@@ -1,0 +1,137 @@
+<div class="p-6">
+      <!-- Back Button -->
+      <a routerLink="/dashboard/admin/orders" class="inline-flex items-center text-blue-600 dark:text-blue-400 hover:underline mb-6">
+        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+        </svg>
+        Back to Orders
+      </a>
+
+      <div *ngIf="loading" class="flex justify-center py-12">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+
+      <div *ngIf="!loading && order" class="space-y-6">
+        <!-- Header -->
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+          <div class="flex justify-between items-start">
+            <div>
+              <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Order {{ order.orderNumber }}</h1>
+              <p class="text-gray-600 dark:text-gray-400 mt-1">Placed on {{ order.createdAt | date:'medium' }}</p>
+            </div>
+            <div class="flex items-center gap-3">
+              <span [ngClass]="getStatusClass(order.orderStatus)" class="px-3 py-1 text-sm rounded-full">
+                {{ order.orderStatus | titlecase }}
+              </span>
+              <span *ngIf="order.slaStatus.breached" class="px-3 py-1 text-sm bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-400 rounded-full">
+                SLA Breach
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Order Details -->
+          <div class="lg:col-span-2 space-y-6">
+            <!-- Items -->
+            <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+              <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Order Items</h3>
+              <div class="space-y-4">
+                <div *ngFor="let item of order.items || []" class="flex items-center justify-between py-3 border-b border-gray-100 dark:border-gray-700 last:border-0">
+                  <div class="flex items-center">
+                    <div class="h-12 w-12 bg-gray-100 dark:bg-gray-700 rounded flex-shrink-0">
+                      <img *ngIf="item.image" [src]="item.image" class="h-12 w-12 object-cover rounded">
+                    </div>
+                    <div class="ml-4">
+                      <p class="text-gray-900 dark:text-white">{{ item.name }}</p>
+                      <p class="text-sm text-gray-500 dark:text-gray-400">Qty: {{ item.qty }}</p>
+                    </div>
+                  </div>
+                  <p class="text-gray-900 dark:text-white">₹{{ item.price | number }}</p>
+                </div>
+              </div>
+              <div class="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                <div class="flex justify-between text-lg font-semibold">
+                  <span class="text-gray-900 dark:text-white">Total</span>
+                  <span class="text-gray-900 dark:text-white">₹{{ order.totalAmount | number }}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Status Info -->
+            <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+              <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Order Status</h3>
+              <div class="space-y-4">
+                <div class="flex items-center">
+                  <div class="flex-shrink-0 w-2 h-2 mt-1 rounded-full" [ngClass]="order.slaStatus.breached ? 'bg-red-500' : 'bg-green-500'"></div>
+                  <div class="ml-4">
+                    <p class="text-gray-900 dark:text-white">{{ order.orderStatus | titlecase }}</p>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">{{ order.slaStatus.message || 'Processing' }}</p>
+                  </div>
+                </div>
+                <div class="flex items-center">
+                  <div class="flex-shrink-0 w-2 h-2 mt-1 rounded-full bg-gray-300"></div>
+                  <div class="ml-4">
+                    <p class="text-gray-900 dark:text-white">Created</p>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">{{ order.createdAt | date:'medium' }}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sidebar -->
+          <div class="space-y-6">
+            <!-- Customer Info -->
+            <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+              <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Customer</h3>
+              <div class="space-y-2">
+                <p class="text-gray-900 dark:text-white">{{ order.userId.fullName || 'Unknown' }}</p>
+                <p class="text-sm text-gray-500 dark:text-gray-400">{{ order.userId.email || '-' }}</p>
+                <p class="text-sm text-gray-500 dark:text-gray-400">{{ order.userId.phone || '-' }}</p>
+              </div>
+            </div>
+
+            <!-- Seller Info -->
+            <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+              <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Seller</h3>
+              <div class="space-y-2">
+                <p class="text-gray-900 dark:text-white">{{ order.sellerId.storeName || 'Unknown' }}</p>
+                <a *ngIf="order.sellerId._id" [routerLink]="['/dashboard/admin/sellers', order.sellerId._id]" class="text-blue-600 dark:text-blue-400 hover:underline text-sm">
+                  View Seller Profile →
+                </a>
+              </div>
+            </div>
+
+            <!-- Admin Actions -->
+            <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+              <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Actions</h3>
+              <div class="space-y-3">
+                <button (click)="contactSeller()" class="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                  Contact Seller
+                </button>
+                <button (click)="escalateOrder()" class="w-full px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700">
+                  Escalate Order
+                </button>
+                <button (click)="cancelOrder()" class="w-full px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700">
+                  Cancel Order
+                </button>
+              </div>
+            </div>
+
+            <!-- Notes -->
+            <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+              <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Admin Notes</h3>
+              <textarea [(ngModel)]="adminNotes" rows="3" class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white text-sm" placeholder="Add internal notes..."></textarea>
+              <button (click)="saveNotes()" class="mt-2 px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 text-sm">
+                Save Notes
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div *ngIf="!loading && !order" class="text-center py-12 bg-white dark:bg-gray-800 rounded-lg">
+        <p class="text-gray-500 dark:text-gray-400">Order not found</p>
+      </div>
+    </div>

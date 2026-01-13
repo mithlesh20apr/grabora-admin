@@ -1,0 +1,232 @@
+<div class="rounded-lg border border-gray-200 bg-white shadow-theme-xs dark:border-gray-800 dark:bg-gray-900">
+  <div class="border-b border-gray-200 px-6 py-4 dark:border-gray-800">
+    <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Add New Inventory Item</h3>
+    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Fill in the details to create a new inventory record</p>
+  </div>
+
+  <form [formGroup]="inventoryForm" (ngSubmit)="onSubmit()" class="space-y-6 p-6">
+    <!-- SKU & Product -->
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div>
+        <label for="sku" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+          SKU <span class="text-red-500">*</span>
+        </label>
+          <!-- Hidden input for form control -->
+        <input type="hidden" formControlName="sku" />
+        
+        <div class="relative">
+          <div class="relative">
+            <input
+              type="text"
+              [formControl]="skuSearchControl"
+              (focus)="onSkuSearchFocus()"
+              (blur)="onSkuSearchBlur()"
+              placeholder="Search SKU or product..."
+              class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 pl-10 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+            />
+            <svg class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+            </svg>
+          </div>
+
+          @if (showSkuDropdown() && filteredSkus().length > 0) {
+            <div class="absolute z-10 mt-1 max-h-60 w-full overflow-auto rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-800">
+              @for (skuItem of filteredSkus(); track skuItem.sku) {
+                <button
+                  type="button"
+                  (mousedown)="selectSku(skuItem)"
+                  class="flex w-full items-start gap-3 border-b border-gray-100 px-4 py-3 text-left transition-colors hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-700/50"
+                >
+                  <div class="flex-1">
+                    <div class="font-medium text-gray-900 dark:text-white">{{ skuItem.sku }}</div>
+                    <div class="text-xs text-gray-500 dark:text-gray-400">{{ skuItem.productTitle }}</div>
+                    @if (skuItem.color || skuItem.size) {
+                      <div class="mt-1 flex gap-2 text-xs">
+                        @if (skuItem.color) {
+                          <span class="rounded bg-blue-100 px-2 py-0.5 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400">{{ skuItem.color }}</span>
+                        }
+                        @if (skuItem.size) {
+                          <span class="rounded bg-purple-100 px-2 py-0.5 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400">{{ skuItem.size }}</span>
+                        }
+                      </div>
+                    }
+                  </div>
+                </button>
+              }
+            </div>
+          }
+
+          @if (showSkuDropdown() && filteredSkus().length === 0 && skuSearchControl.value) {
+            <div class="absolute z-10 mt-1 w-full rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-500 shadow-lg dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400">
+              No SKUs found
+            </div>
+          }
+        </div>
+
+        @if (selectedSkuInfo()) {
+          <div class="mt-2 flex items-center gap-2 rounded-md bg-green-50 px-3 py-2 dark:bg-green-900/20">
+            <svg class="h-4 w-4 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+            </svg>
+            <span class="text-xs text-green-700 dark:text-green-400">Selected: {{ selectedSkuInfo()?.sku }}</span>
+          </div>
+        }
+
+        @if (inventoryForm.get('sku')?.invalid && inventoryForm.get('sku')?.touched) {
+          <p class="mt-1 text-xs text-red-500">SKU is required (uppercase letters, numbers, and dashes only)</p>
+        }
+      </div>
+
+      <div>
+        <label for="productId" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+          Product <span class="text-red-500">*</span>
+        </label>
+        <select
+          id="productId"
+          formControlName="productId"
+          class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+          [class.border-red-500]="inventoryForm.get('productId')?.invalid && inventoryForm.get('productId')?.touched"
+        >
+          <option value="">Select product</option>
+          @for (product of products$ | async; track product._id || product.id) {
+            <option [value]="product._id || product.id">{{ product.title }}</option>
+          }
+        </select>
+        @if (inventoryForm.get('productId')?.invalid && inventoryForm.get('productId')?.touched) {
+          <p class="mt-1 text-xs text-red-500">Product is required</p>
+        }
+      </div>
+    </div>
+
+    <!-- Stock Information -->
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div>
+        <label for="stock" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+          Total Stock <span class="text-red-500">*</span>
+        </label>
+        <input
+          type="number"
+          id="stock"
+          formControlName="stock"
+          placeholder="0"
+          min="0"
+          class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+          [class.border-red-500]="inventoryForm.get('stock')?.invalid && inventoryForm.get('stock')?.touched"
+        />
+        @if (inventoryForm.get('stock')?.invalid && inventoryForm.get('stock')?.touched) {
+          <p class="mt-1 text-xs text-red-500">Total stock is required</p>
+        }
+      </div>
+
+      <div>
+        <label for="reserved" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+          Reserved Stock
+        </label>
+        <input
+          type="number"
+          id="reserved"
+          formControlName="reserved"
+          placeholder="0"
+          min="0"
+          class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+        />
+      </div>
+
+      <div>
+        <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+          Available Stock
+        </label>
+        <div class="flex h-[42px] items-center rounded-lg border border-gray-300 bg-gray-50 px-4 text-sm font-medium text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
+          {{ (inventoryForm.get('stock')?.value || 0) - (inventoryForm.get('reserved')?.value || 0) }}
+        </div>
+      </div>
+    </div>
+
+    <!-- Location -->
+    <div>
+      <label for="location" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+        Warehouse Location <span class="text-red-500">*</span>
+      </label>
+      <input
+        type="text"
+        id="location"
+        formControlName="location"
+        placeholder="e.g., Warehouse A - Shelf 12"
+        class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+        [class.border-red-500]="inventoryForm.get('location')?.invalid && inventoryForm.get('location')?.touched"
+      />
+      @if (inventoryForm.get('location')?.invalid && inventoryForm.get('location')?.touched) {
+        <p class="mt-1 text-xs text-red-500">Location is required</p>
+      }
+    </div>
+
+    <!-- Inventory Management Settings -->
+    <div class="rounded-lg border border-gray-200 p-4 dark:border-gray-700">
+      <h4 class="mb-4 text-sm font-semibold text-gray-900 dark:text-white">Inventory Settings</h4>
+      
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div>
+          <label for="reorderPoint" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+            Reorder Point
+          </label>
+          <input
+            type="number"
+            id="reorderPoint"
+            formControlName="reorderPoint"
+            placeholder="10"
+            min="0"
+            class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+          />
+          <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Alert when stock falls below this level</p>
+        </div>
+
+        <div>
+          <label for="maxStock" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+            Maximum Stock
+          </label>
+          <input
+            type="number"
+            id="maxStock"
+            formControlName="maxStock"
+            placeholder="1000"
+            min="0"
+            class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+          />
+          <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Maximum capacity for this item</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notes -->
+    <div>
+      <label for="notes" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+        Notes
+      </label>
+      <textarea
+        id="notes"
+        formControlName="notes"
+        rows="3"
+        placeholder="Additional notes or comments about this inventory item"
+        class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+      ></textarea>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="flex items-center justify-end gap-3 border-t border-gray-200 pt-6 dark:border-gray-800">
+      <button
+        type="button"
+        (click)="onCancel()"
+        class="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+      >
+        Cancel
+      </button>
+      <button
+        type="submit"
+        [disabled]="inventoryForm.invalid"
+        class="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        Create Inventory Item
+      </button>
+    </div>
+  </form>
+</div>

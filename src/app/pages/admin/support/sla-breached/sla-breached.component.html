@@ -1,0 +1,90 @@
+<div class="p-6">
+  <div class="mb-6">
+    <h1 class="text-2xl font-bold text-gray-900 dark:text-white">SLA Breached Tickets</h1>
+    <p class="text-gray-600 dark:text-gray-400 mt-1">Tickets that have exceeded response time SLAs</p>
+  </div>
+
+  <!-- Alert Banner -->
+  <div *ngIf="criticalBreaches > 0" class="bg-red-100 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-lg p-4 mb-6">
+    <div class="flex items-center">
+      <svg class="w-6 h-6 text-red-600 dark:text-red-400 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+      </svg>
+      <div>
+        <p class="font-semibold text-red-800 dark:text-red-200">{{ criticalBreaches }} Critical SLA Breaches</p>
+        <p class="text-sm text-red-700 dark:text-red-300">Immediate attention required</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+    <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+      <div class="text-sm text-gray-500 dark:text-gray-400">Total Breaches</div>
+      <div class="text-2xl font-bold text-red-600 dark:text-red-400">{{ breachedTickets.length }}</div>
+    </div>
+    <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+      <div class="text-sm text-gray-500 dark:text-gray-400">&gt; 24 Hours</div>
+      <div class="text-2xl font-bold text-orange-600 dark:text-orange-400">{{ getOverdueCount(24) }}</div>
+    </div>
+    <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+      <div class="text-sm text-gray-500 dark:text-gray-400">&gt; 48 Hours</div>
+      <div class="text-2xl font-bold text-red-600 dark:text-red-400">{{ getOverdueCount(48) }}</div>
+    </div>
+    <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+      <div class="text-sm text-gray-500 dark:text-gray-400">Urgent Priority</div>
+      <div class="text-2xl font-bold text-purple-600 dark:text-purple-400">{{ getUrgentCount() }}</div>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="loading" class="flex justify-center py-12">
+    <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+  </div>
+
+  <!-- Breached Tickets List -->
+  <div *ngIf="!loading" class="space-y-4">
+    <div *ngFor="let ticket of breachedTickets" class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4" [ngClass]="{'border-red-500 dark:border-red-600': isOverdue(ticket, 48)}">
+      <div class="flex items-start justify-between">
+        <div>
+          <div class="flex items-center gap-3">
+            <span class="font-mono text-sm text-gray-600 dark:text-gray-400">{{ ticket.ticketId }}</span>
+            <span [ngClass]="getPriorityClass(ticket.priority)" class="px-2 py-0.5 text-xs rounded-full">
+              {{ ticket.priority | titlecase }}
+            </span>
+            <span class="px-2 py-0.5 text-xs rounded-full bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-400">
+              {{ getOverdueTime(ticket) }} overdue
+            </span>
+          </div>
+          <h3 class="font-semibold text-gray-900 dark:text-white mt-2">{{ ticket.subject }}</h3>
+          <div class="flex items-center gap-4 mt-2 text-sm text-gray-500 dark:text-gray-400">
+            <span>Seller: {{ ticket.sellerId?.storeName || 'N/A' }}</span>
+            <span>•</span>
+            <span>Category: {{ ticket.type }}</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="text-right">
+            <p class="text-xs text-gray-500 dark:text-gray-400">Created</p>
+            <p class="text-sm text-gray-900 dark:text-white">{{ ticket.createdAt | date:'short' }}</p>
+          </div>
+          <div class="flex gap-2">
+            <button (click)="assignToMe(ticket)" class="px-3 py-1.5 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700">
+              Assign to Me
+            </button>
+            <a [routerLink]="['/dashboard/admin/support/tickets', ticket._id]" class="px-3 py-1.5 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-sm rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600">
+              View
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div *ngIf="breachedTickets.length === 0" class="text-center py-12 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
+      <svg class="w-16 h-16 mx-auto text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+      </svg>
+      <p class="text-gray-500 dark:text-gray-400 mt-4">No SLA breaches - Great work!</p>
+    </div>
+  </div>
+</div>

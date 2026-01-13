@@ -1,0 +1,1065 @@
+@if (isLoading) {
+  <div class="flex justify-center items-center h-64">
+    <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+  </div>
+} @else {
+  <div class="rounded-lg border border-gray-200 bg-white shadow-theme-xs dark:border-gray-800 dark:bg-gray-900">
+    <div class="border-b border-gray-200 px-6 py-4 dark:border-gray-800">
+      <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Edit Product</h3>
+      <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Update the product details</p>
+    </div>
+
+    <form [formGroup]="productForm" (ngSubmit)="onSubmit()" class="space-y-6 p-6">
+      <!-- Title & Slug -->
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div>
+          <label for="title" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+            Product Title <span class="text-red-500">*</span>
+          </label>
+          <input
+            type="text"
+            id="title"
+            formControlName="title"
+            placeholder="Enter product title"
+            class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+            [class.border-red-500]="productForm.get('title')?.invalid && productForm.get('title')?.touched"
+          />
+          @if (productForm.get('title')?.invalid && productForm.get('title')?.touched) {
+            <p class="mt-1 text-xs text-red-500">Title is required (min 3 characters)</p>
+          }
+        </div>
+
+        <div>
+          <label for="slug" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+            Slug <span class="text-red-500">*</span>
+          </label>
+          <input
+            type="text"
+            id="slug"
+            formControlName="slug"
+            placeholder="product-slug"
+            class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+            [class.border-red-500]="productForm.get('slug')?.invalid && productForm.get('slug')?.touched"
+          />
+          @if (productForm.get('slug')?.invalid && productForm.get('slug')?.touched) {
+            <p class="mt-1 text-xs text-red-500">Slug must be lowercase with dashes only</p>
+          }
+        </div>
+      </div>
+
+      <!-- Short Description -->
+      <div>
+        <label for="shortDescription" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+          Short Description
+        </label>
+        <input
+          type="text"
+          id="shortDescription"
+          formControlName="shortDescription"
+          placeholder="Brief product description"
+          class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+        />
+      </div>
+
+      <!-- Description -->
+      <div>
+        <label for="description" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+          Description
+        </label>
+        <textarea
+          id="description"
+          formControlName="description"
+          rows="4"
+          placeholder="Detailed product description"
+          class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+        ></textarea>
+      </div>
+
+      <!-- Brand & Category -->
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div>
+          <label for="brand" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+            Brand @if (brandRequired()) { <span class="text-red-500">*</span> }
+          </label>
+          <input
+            type="text"
+            id="brand"
+            formControlName="brand"
+            placeholder="Product brand"
+            class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+            [class.border-red-500]="brandRequired() && productForm.get('brand')?.invalid && productForm.get('brand')?.touched"
+          />
+          @if (brandRequired() && productForm.get('brand')?.invalid && productForm.get('brand')?.touched) {
+            <p class="mt-1 text-xs text-red-500">Brand is required for this category</p>
+          }
+        </div>
+
+        <div>
+          <label for="categoryId" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+            Category <span class="text-red-500">*</span>
+          </label>
+          <select
+            id="categoryId"
+            formControlName="categoryId"
+            class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+            [class.border-red-500]="productForm.get('categoryId')?.invalid && productForm.get('categoryId')?.touched"
+          >
+            <option value="">Select category</option>
+            @for (category of categories$ | async; track category._id || category.id) {
+              <option [value]="category._id || category.id">{{ category.name }}</option>
+            }
+          </select>
+          @if (productForm.get('categoryId')?.invalid && productForm.get('categoryId')?.touched) {
+            <p class="mt-1 text-xs text-red-500">Category is required</p>
+          }
+        </div>
+      </div>
+
+      <!-- Category Template Loading Indicator -->
+      @if (templateLoading()) {
+        <div class="flex items-center justify-center rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-900 dark:bg-blue-900/20">
+          <div class="mr-3 h-5 w-5 animate-spin rounded-full border-2 border-blue-500 border-t-transparent"></div>
+          <span class="text-sm text-blue-700 dark:text-blue-400">Loading category template...</span>
+        </div>
+      }
+
+      <!-- Template Inheritance Notice -->
+      @if (isTemplateInherited() && inheritedFromCategory()) {
+        <div class="flex items-center gap-3 rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-900/30">
+          <svg class="h-5 w-5 flex-shrink-0 text-blue-500 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+          </svg>
+          <div class="flex-1">
+            <p class="text-sm text-blue-700 dark:text-blue-300">
+              Using specifications from parent category: <strong class="font-semibold">{{ inheritedFromCategory()?.categoryName }}</strong>
+            </p>
+          </div>
+          <a 
+            [routerLink]="['/dashboard/categories/edit', inheritedFromCategory()?.categoryId]"
+            class="text-xs font-medium text-blue-600 hover:text-blue-800 hover:underline dark:text-blue-400 dark:hover:text-blue-300"
+          >
+            View Parent Category
+          </a>
+        </div>
+      }
+
+      <!-- Category-Specific Attributes Section -->
+      @if (categoryTemplate() && templateProductFields().length > 0) {
+        <div class="rounded-lg border border-purple-200 bg-purple-50 p-4 dark:border-purple-900 dark:bg-purple-900/20">
+          <div class="mb-4 flex items-center gap-2">
+            <svg class="h-5 w-5 text-purple-600 dark:text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+            </svg>
+            <h4 class="text-sm font-semibold text-purple-900 dark:text-purple-100">
+              Category-Specific Attributes
+            </h4>
+            <span class="rounded-full bg-purple-200 px-2 py-0.5 text-xs font-medium text-purple-800 dark:bg-purple-800 dark:text-purple-200">
+              {{ categoryTemplate()?.categoryName || 'Template' }}
+            </span>
+            @if (isTemplateInherited()) {
+              <span class="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-700 dark:bg-blue-800 dark:text-blue-200">
+                Inherited
+              </span>
+            } @else {
+              <span class="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700 dark:bg-green-800 dark:text-green-200">
+                Own Template
+              </span>
+            }
+          </div>
+          
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            @for (field of templateProductFields(); track field.name) {
+              <div>
+                <label [for]="'attr_' + field.name" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  {{ field.label }}
+                  @if (field.required) { <span class="text-red-500">*</span> }
+                  @if (field.isVariant) {
+                    <span class="ml-1 rounded bg-blue-100 px-1.5 py-0.5 text-xs font-medium text-blue-700 dark:bg-blue-900 dark:text-blue-300">Variant</span>
+                  }
+                </label>
+                
+                @switch (normalizeFieldType(field.type)) {
+                  @case ('select') {
+                    <div class="relative">
+                      @if (!isAddingOptionFor(field.name)) {
+                        <div class="flex gap-2">
+                          <select
+                            [id]="'attr_' + field.name"
+                            [formControlName]="'attr_' + field.name"
+                            class="flex-1 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                          >
+                            <option value="">{{ field.placeholder || 'Select ' + field.label }}</option>
+                            @for (option of getFieldOptions(field); track option) {
+                              <option [value]="option">{{ option }}</option>
+                            }
+                          </select>
+                          <button
+                            type="button"
+                            (click)="startAddingOption(field.name)"
+                            class="flex items-center justify-center rounded-lg border border-dashed border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-600 hover:border-blue-400 hover:bg-blue-50 hover:text-blue-600 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-400 dark:hover:border-blue-500 dark:hover:bg-blue-900/20 dark:hover:text-blue-400"
+                            title="Add new option"
+                          >
+                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                            </svg>
+                          </button>
+                        </div>
+                      } @else {
+                        <div class="flex gap-2">
+                          <input
+                            type="text"
+                            [(ngModel)]="newOptionValue"
+                            [ngModelOptions]="{standalone: true}"
+                            placeholder="Enter new {{ field.label }}"
+                            class="flex-1 rounded-lg border border-blue-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-blue-600 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+                            (keyup.enter)="addCustomOption(field.name, 'attr_' + field.name)"
+                          />
+                          <button
+                            type="button"
+                            (click)="addCustomOption(field.name, 'attr_' + field.name)"
+                            class="rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700"
+                          >
+                            Add
+                          </button>
+                          <button
+                            type="button"
+                            (click)="cancelAddingOption()"
+                            class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      }
+                    </div>
+                  }
+                  @case ('number') {
+                    <input
+                      type="number"
+                      [id]="'attr_' + field.name"
+                      [formControlName]="'attr_' + field.name"
+                      [placeholder]="field.placeholder || ''"
+                      [attr.min]="field.min ?? null"
+                      [attr.max]="field.max ?? null"
+                      [step]="field.step || 1"
+                      class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+                    />
+                  }
+                  @case ('boolean') {
+                    <div class="flex items-center pt-2">
+                      <label class="relative inline-flex cursor-pointer items-center">
+                        <input
+                          type="checkbox"
+                          [id]="'attr_' + field.name"
+                          [formControlName]="'attr_' + field.name"
+                          class="peer sr-only"
+                        />
+                        <div class="peer h-6 w-11 rounded-full bg-gray-200 after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:bg-blue-600 peer-checked:after:translate-x-full peer-checked:after:border-white peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:border-gray-600 dark:bg-gray-700 dark:peer-focus:ring-blue-800"></div>
+                        <span class="ml-3 text-sm font-medium text-gray-700 dark:text-gray-300">{{ field.label }}</span>
+                      </label>
+                    </div>
+                  }
+                  @case ('textarea') {
+                    <textarea
+                      [id]="'attr_' + field.name"
+                      [formControlName]="'attr_' + field.name"
+                      [placeholder]="field.placeholder || ''"
+                      rows="3"
+                      class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+                    ></textarea>
+                  }
+                  @default {
+                    <!-- DEBUG: Show control value -->
+                    <span class="text-xs text-red-500">DEBUG: {{ productForm.get('attr_' + field.name)?.value }}</span>
+                    <input
+                      type="text"
+                      [id]="'attr_' + field.name"
+                      [formControlName]="'attr_' + field.name"
+                      [placeholder]="field.placeholder || ''"
+                      class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+                    />
+                  }
+                }
+                
+                @if (field.helpText) {
+                  <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ field.helpText }}</p>
+                }
+                @if (productForm.get('attr_' + field.name)?.invalid && productForm.get('attr_' + field.name)?.touched) {
+                  <p class="mt-1 text-xs text-red-500">{{ field.label }} is required</p>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- Specification Groups & Specs (Dynamic) -->
+      @if (categoryTemplate()?.specificationGroups?.length) {
+        <div class="mt-8">
+          @for (group of categoryTemplate()?.specificationGroups; track group.key) {
+            <div class="mb-6 rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-900 dark:bg-blue-900/20">
+              <h4 class="mb-3 text-base font-semibold text-blue-900 dark:text-blue-100">{{ group.name }}</h4>
+              <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                @for (spec of group.specs; track spec.key) {
+                  <div>
+                    <label [for]="'spec_' + group.key + '_' + spec.key" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                      {{ spec.label }}
+                      @if (spec.required) { <span class="text-red-500">*</span> }
+                    </label>
+                    @switch (normalizeFieldType(spec.type)) {
+                      @case ('select') {
+                        <div class="relative">
+                          @if (!isAddingOptionFor('spec_' + group.key + '_' + spec.key)) {
+                            <div class="flex gap-2">
+                              <select
+                                [id]="'spec_' + group.key + '_' + spec.key"
+                                [formControlName]="'spec_' + group.key + '_' + spec.key"
+                                class="flex-1 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                              >
+                                <option value="">Select {{ spec.label }}</option>
+                                @for (option of getSpecFieldOptions(group.key, spec.key, spec.options); track option) {
+                                  <option [value]="option">{{ option }}</option>
+                                }
+                              </select>
+                              <button
+                                type="button"
+                                (click)="startAddingOption('spec_' + group.key + '_' + spec.key)"
+                                class="flex items-center justify-center rounded-lg border border-dashed border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-600 hover:border-blue-400 hover:bg-blue-50 hover:text-blue-600 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-400 dark:hover:border-blue-500 dark:hover:bg-blue-900/20 dark:hover:text-blue-400"
+                                title="Add new option"
+                              >
+                                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                                </svg>
+                              </button>
+                            </div>
+                          } @else {
+                            <div class="flex gap-2">
+                              <input
+                                type="text"
+                                [(ngModel)]="newOptionValue"
+                                [ngModelOptions]="{standalone: true}"
+                                placeholder="Enter new {{ spec.label }}"
+                                class="flex-1 rounded-lg border border-blue-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-blue-600 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+                                (keyup.enter)="addCustomOption('spec_' + group.key + '_' + spec.key, 'spec_' + group.key + '_' + spec.key)"
+                              />
+                              <button
+                                type="button"
+                                (click)="addCustomOption('spec_' + group.key + '_' + spec.key, 'spec_' + group.key + '_' + spec.key)"
+                                class="rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700"
+                              >
+                                Add
+                              </button>
+                              <button
+                                type="button"
+                                (click)="cancelAddingOption()"
+                                class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          }
+                        </div>
+                      }
+                      @case ('number') {
+                        <input
+                          type="number"
+                          [id]="'spec_' + group.key + '_' + spec.key"
+                          [formControlName]="'spec_' + group.key + '_' + spec.key"
+                          [placeholder]="spec.label"
+                          class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+                        />
+                      }
+                      @case ('boolean') {
+                        <div class="flex items-center pt-2">
+                          <label class="relative inline-flex cursor-pointer items-center">
+                            <input
+                              type="checkbox"
+                              [id]="'spec_' + group.key + '_' + spec.key"
+                              [formControlName]="'spec_' + group.key + '_' + spec.key"
+                              class="peer sr-only"
+                            />
+                            <div class="peer h-6 w-11 rounded-full bg-gray-200 after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:bg-blue-600 peer-checked:after:translate-x-full peer-checked:after:border-white peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:border-gray-600 dark:bg-gray-700 dark:peer-focus:ring-blue-800"></div>
+                            <span class="ml-3 text-sm font-medium text-gray-700 dark:text-gray-300">{{ spec.label }}</span>
+                          </label>
+                        </div>
+                      }
+                      @default {
+                        <input
+                          type="text"
+                          [id]="'spec_' + group.key + '_' + spec.key"
+                          [formControlName]="'spec_' + group.key + '_' + spec.key"
+                          [placeholder]="spec.label"
+                          class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+                        />
+                      }
+                    }
+                    @if (productForm.get('spec_' + group.key + '_' + spec.key)?.invalid && productForm.get('spec_' + group.key + '_' + spec.key)?.touched) {
+                      <p class="mt-1 text-xs text-red-500">{{ spec.label }} is required</p>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- Attribute Validation Warnings -->
+      @if (attributeValidation()?.warnings?.length) {
+        <div class="rounded-lg border border-yellow-200 bg-yellow-50 p-4 dark:border-yellow-900 dark:bg-yellow-900/20">
+          <div class="flex items-center gap-2">
+            <svg class="h-5 w-5 text-yellow-600 dark:text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+            </svg>
+            <h5 class="text-sm font-medium text-yellow-800 dark:text-yellow-200">Validation Warnings</h5>
+          </div>
+          <ul class="mt-2 list-inside list-disc text-sm text-yellow-700 dark:text-yellow-300">
+            @for (warning of attributeValidation()?.warnings; track warning.field) {
+              <li>{{ warning.message }}</li>
+            }
+          </ul>
+        </div>
+      }
+
+      <!-- SKU for Simple Products -->
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div>
+          <label for="sku" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+            SKU <span class="text-xs text-gray-500">(for simple products without variants)</span>
+          </label>
+          <input
+            type="text"
+            id="sku"
+            formControlName="sku"
+            placeholder="e.g., SKU-12345"
+            class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+          />
+        </div>
+        <div>
+          <label for="status" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+            Status <span class="text-red-500">*</span>
+          </label>
+          <select
+            id="status"
+            formControlName="status"
+            class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+          >
+            @for (status of statusOptions; track status) {
+              <option [value]="status">{{ status === 'out_of_stock' ? 'Out of Stock' : (status | titlecase) }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <!-- Product Flags & Discount Section -->
+      <div class="rounded-lg border border-gray-200 p-4 dark:border-gray-700">
+        <h4 class="mb-4 text-sm font-semibold text-gray-900 dark:text-white">Visibility & Promotions</h4>
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div class="flex items-center gap-3">
+            <label class="relative inline-flex cursor-pointer items-center">
+              <input
+                type="checkbox"
+                formControlName="isFeatured"
+                class="peer sr-only"
+              />
+              <div class="peer h-6 w-11 rounded-full bg-gray-200 after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:bg-blue-600 peer-checked:after:translate-x-full peer-checked:after:border-white peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-blue-500/20 dark:bg-gray-700 dark:peer-checked:bg-blue-500"></div>
+            </label>
+            <div>
+              <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Featured Product</span>
+              <p class="text-xs text-gray-500 dark:text-gray-400">Show in featured section</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <label class="relative inline-flex cursor-pointer items-center">
+              <input
+                type="checkbox"
+                formControlName="flashSale"
+                class="peer sr-only"
+              />
+              <div class="peer h-6 w-11 rounded-full bg-gray-200 after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:bg-orange-600 peer-checked:after:translate-x-full peer-checked:after:border-white peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-orange-500/20 dark:bg-gray-700 dark:peer-checked:bg-orange-500"></div>
+            </label>
+            <div>
+              <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Flash Sale</span>
+              <p class="text-xs text-gray-500 dark:text-gray-400">Include in flash deals</p>
+            </div>
+          </div>
+
+          <div>
+            <label for="discount" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              Discount (%) <span class="text-xs text-gray-500">(0-100)</span>
+            </label>
+            <input
+              type="number"
+              id="discount"
+              formControlName="discount"
+              placeholder="0"
+              min="0"
+              max="100"
+              class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+              [class.border-red-500]="productForm.get('discount')?.invalid && productForm.get('discount')?.touched"
+            />
+            @if (productForm.get('discount')?.invalid && productForm.get('discount')?.touched) {
+              <p class="mt-1 text-xs text-red-500">Discount must be between 0 and 100</p>
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- Pricing Section -->
+      <div class="rounded-lg border border-gray-200 p-4 dark:border-gray-700">
+        <h4 class="mb-4 text-sm font-semibold text-gray-900 dark:text-white">Pricing</h4>
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-4">
+          <div>
+            <label for="price" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              Price <span class="text-red-500">*</span>
+            </label>
+            <input
+              type="number"
+              id="price"
+              formControlName="price"
+              placeholder="0.00"
+              min="0"
+              step="0.01"
+              class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+              [class.border-red-500]="productForm.get('price')?.invalid && productForm.get('price')?.touched"
+            />
+            @if (productForm.get('price')?.invalid && productForm.get('price')?.touched) {
+              <p class="mt-1 text-xs text-red-500">Valid price is required</p>
+            }
+          </div>
+
+          <div>
+            <label for="salePrice" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              Sale Price
+            </label>
+            <input
+              type="number"
+              id="salePrice"
+              formControlName="salePrice"
+              placeholder="0.00"
+              min="0"
+              step="0.01"
+              class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+            />
+          </div>
+
+          <div>
+            <label for="mrp" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              MRP <span class="text-xs text-gray-500">(Max Retail Price)</span>
+            </label>
+            <input
+              type="number"
+              id="mrp"
+              formControlName="mrp"
+              placeholder="0.00"
+              min="0"
+              step="0.01"
+              class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+            />
+          </div>
+
+          <div>
+            <label for="costPrice" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              Cost Price <span class="text-xs text-gray-500">(for profit calc)</span>
+            </label>
+            <input
+              type="number"
+              id="costPrice"
+              formControlName="costPrice"
+              placeholder="0.00"
+              min="0"
+              step="0.01"
+              class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- Inventory Section -->
+      <div class="rounded-lg border border-gray-200 p-4 dark:border-gray-700">
+        <h4 class="mb-4 text-sm font-semibold text-gray-900 dark:text-white">Inventory <span class="text-xs font-normal text-gray-500">(for simple products)</span></h4>
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div>
+            <label for="stock" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              Stock Quantity
+            </label>
+            <input
+              type="number"
+              id="stock"
+              formControlName="stock"
+              placeholder="0"
+              min="0"
+              class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+            />
+          </div>
+
+          <div>
+            <label for="lowStockThreshold" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              Low Stock Alert Threshold
+            </label>
+            <input
+              type="number"
+              id="lowStockThreshold"
+              formControlName="lowStockThreshold"
+              placeholder="5"
+              min="0"
+              class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+            />
+            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Alert when stock falls below this</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Shipping Section -->
+      <div class="rounded-lg border border-gray-200 p-4 dark:border-gray-700">
+        <h4 class="mb-4 text-sm font-semibold text-gray-900 dark:text-white">Shipping</h4>
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-4">
+          <div>
+            <label for="weight" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              Weight (kg)
+            </label>
+            <input
+              type="number"
+              id="weight"
+              formControlName="weight"
+              placeholder="0.00"
+              min="0"
+              step="0.01"
+              class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+            />
+          </div>
+
+          <div>
+            <label for="dimensionLength" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              Length (cm)
+            </label>
+            <input
+              type="number"
+              id="dimensionLength"
+              formControlName="dimensionLength"
+              placeholder="0"
+              min="0"
+              step="0.1"
+              class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+            />
+          </div>
+
+          <div>
+            <label for="dimensionWidth" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              Width (cm)
+            </label>
+            <input
+              type="number"
+              id="dimensionWidth"
+              formControlName="dimensionWidth"
+              placeholder="0"
+              min="0"
+              step="0.1"
+              class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+            />
+          </div>
+
+          <div>
+            <label for="dimensionHeight" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              Height (cm)
+            </label>
+            <input
+              type="number"
+              id="dimensionHeight"
+              formControlName="dimensionHeight"
+              placeholder="0"
+              min="0"
+              step="0.1"
+              class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- Tags -->
+      <div>
+        <label for="tags" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+          Tags
+        </label>
+        <input
+          type="text"
+          id="tags"
+          formControlName="tags"
+          placeholder="tag1, tag2, tag3"
+          class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+        />
+        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Separate tags with commas</p>
+      </div>
+
+      <!-- Product Images -->
+      <div>
+        <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+          Product Images (Max {{ maxImages }})
+        </label>
+        
+        @if (imagePreviews.length < maxImages) {
+          <div class="flex w-full items-center justify-center">
+            <label
+              for="images-upload"
+              [class.opacity-50]="isCompressingImages"
+              [class.cursor-not-allowed]="isCompressingImages"
+              [class.cursor-pointer]="!isCompressingImages"
+              class="flex h-48 w-full flex-col items-center justify-center rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-800 dark:hover:bg-gray-700"
+            >
+              @if (isCompressingImages) {
+                <div class="flex flex-col items-center justify-center pb-6 pt-5">
+                  <div class="mb-3 h-10 w-10 animate-spin rounded-full border-4 border-solid border-brand-500 border-t-transparent"></div>
+                  <p class="mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Compressing images...
+                  </p>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">{{ compressionProgress }}%</p>
+                  <div class="mt-2 h-2 w-48 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
+                    <div 
+                      class="h-full bg-brand-500 transition-all duration-300"
+                      [style.width.%]="compressionProgress"
+                    ></div>
+                  </div>
+                </div>
+              } @else {
+                <div class="flex flex-col items-center justify-center pb-6 pt-5">
+                  <svg class="mb-3 h-10 w-10 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                  </svg>
+                  <p class="mb-2 text-sm text-gray-500 dark:text-gray-400">
+                    <span class="font-semibold">Click to upload</span> or drag and drop
+                  </p>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">PNG, JPG or WEBP ({{ imagePreviews.length }}/{{ maxImages }})</p>
+                </div>
+              }
+              <input
+                id="images-upload"
+                type="file"
+                class="hidden"
+                accept="image/*"
+                multiple
+                [disabled]="isCompressingImages"
+                (change)="onImagesSelect($event)"
+              />
+            </label>
+          </div>
+        }
+
+        @if (imagePreviews.length > 0) {
+          <div class="mt-4 grid grid-cols-2 gap-4 md:grid-cols-5">
+            @for (preview of imagePreviews; track $index) {
+              <div class="relative">
+                <img [src]="preview" alt="Preview" class="h-32 w-full rounded-lg object-cover"/>
+                <button
+                  type="button"
+                  (click)="removeImage($index)"
+                  class="absolute right-1 top-1 rounded-full bg-red-500 p-1.5 text-white hover:bg-red-600"
+                >
+                  <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                  </svg>
+                </button>
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Variants Section -->
+      <div class="rounded-lg border border-gray-200 p-4 dark:border-gray-700">
+        <div class="mb-4 flex items-center justify-between">
+          <h4 class="text-sm font-semibold text-gray-900 dark:text-white">Product Variants</h4>
+          <button
+            type="button"
+            (click)="addVariant()"
+            class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" fill="none">
+              <path d="M5 10H15M10 5V15" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+            Add Variant
+          </button>
+        </div>
+
+        @if (variants.length === 0) {
+          <p class="text-sm text-gray-500 dark:text-gray-400">No variants added yet</p>
+        }
+
+        @for (variant of variants.controls; track $index; let variantIdx = $index) {
+          <div [formGroup]="$any(variant)" class="mb-4 rounded-lg border border-gray-200 p-4 dark:border-gray-700">
+            <div class="mb-3 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Variant {{ variantIdx + 1 }}</span>
+                @if (getVariantDisplayName(variantIdx) !== 'Variant ' + (variantIdx + 1)) {
+                  <span class="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-700 dark:bg-blue-900 dark:text-blue-300">
+                    {{ getVariantDisplayName(variantIdx) }}
+                  </span>
+                }
+              </div>
+              <button
+                type="button"
+                (click)="removeVariant(variantIdx)"
+                class="text-red-600 hover:text-red-700"
+              >
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
+              <div>
+                <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">SKU *</label>
+                <input
+                  type="text"
+                  formControlName="sku"
+                  placeholder="SKU-001"
+                  class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                />
+              </div>
+
+              <div>
+                <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Price *</label>
+                <input
+                  type="number"
+                  formControlName="price"
+                  placeholder="0.00"
+                  min="0"
+                  step="0.01"
+                  class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                />
+              </div>
+
+              <div>
+                <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Sale Price</label>
+                <input
+                  type="number"
+                  formControlName="salePrice"
+                  placeholder="0.00"
+                  min="0"
+                  step="0.01"
+                  class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                />
+              </div>
+
+              <div>
+                <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">MRP</label>
+                <input
+                  type="number"
+                  formControlName="mrp"
+                  placeholder="0.00"
+                  min="0"
+                  step="0.01"
+                  class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                />
+              </div>
+
+              <div>
+                <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Stock</label>
+                <input
+                  type="number"
+                  formControlName="stock"
+                  placeholder="0"
+                  min="0"
+                  class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                />
+              </div>
+
+              <div>
+                <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Additional Price</label>
+                <input
+                  type="number"
+                  formControlName="additionalPrice"
+                  placeholder="0.00"
+                  min="0"
+                  step="0.01"
+                  class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                />
+              </div>
+
+               <div>
+                <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                  Title <span class="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  formControlName="title"
+                  placeholder="Variant Title"
+                  class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                />
+              </div>
+
+              <!-- Dynamic Template Variant Fields (Color, Size, etc.) -->
+              @for (field of templateVariantFields(); track field.name) {
+                <div>
+                  <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                    {{ field.label }}
+                    @if (field.required) { <span class="text-red-500">*</span> }
+                    <span class="ml-1 rounded bg-purple-100 px-1 py-0.5 text-xs font-medium text-purple-700 dark:bg-purple-900 dark:text-purple-300">Template</span>
+                  </label>
+                  
+                  @switch (normalizeFieldType(field.type)) {
+                    @case ('multiselect') {
+                      <!-- Multi-select with checkboxes (e.g., Size) -->
+                      <div class="flex flex-wrap gap-2 pt-1">
+                        @for (option of field.options; track option) {
+                          <label 
+                            class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm transition-colors"
+                            [ngClass]="isOptionSelected($any(variant), field.name, option) 
+                              ? 'border-blue-500 bg-blue-50 text-blue-700 dark:border-blue-400 dark:bg-blue-900/30 dark:text-blue-300' 
+                              : 'border-gray-300 bg-white text-gray-700 hover:border-gray-400 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300'"
+                          >
+                            <input
+                              type="checkbox"
+                              [checked]="isOptionSelected($any(variant), field.name, option)"
+                              (change)="toggleMultiSelectOption($any(variant), field.name, option)"
+                              class="sr-only"
+                            />
+                            <span>{{ option }}</span>
+                            @if (isOptionSelected($any(variant), field.name, option)) {
+                              <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                              </svg>
+                            }
+                          </label>
+                        }
+                      </div>
+                    }
+                    @case ('select') {
+                      <select
+                        [formControlName]="'attr_' + field.name"
+                        class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                      >
+                        <option value="">{{ field.placeholder || 'Select ' + field.label }}</option>
+                        @for (option of field.options; track option) {
+                          <option [value]="option">{{ option }}</option>
+                        }
+                      </select>
+                    }
+                    @case ('number') {
+                      <input
+                        type="number"
+                        [formControlName]="'attr_' + field.name"
+                        [placeholder]="field.placeholder || ''"
+                        [attr.min]="field.min !== undefined ? field.min : null"
+                        [attr.max]="field.max !== undefined ? field.max : null"
+                        [step]="field.step || 1"
+                        class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                      />
+                    }
+                    @case ('boolean') {
+                      <div class="flex items-center pt-1">
+                        <label class="relative inline-flex cursor-pointer items-center">
+                          <input
+                            type="checkbox"
+                            [formControlName]="'attr_' + field.name"
+                            class="peer sr-only"
+                          />
+                          <div class="peer h-5 w-9 rounded-full bg-gray-200 after:absolute after:left-[2px] after:top-[2px] after:h-4 after:w-4 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:bg-blue-600 peer-checked:after:translate-x-full peer-checked:after:border-white dark:bg-gray-700"></div>
+                        </label>
+                      </div>
+                    }
+                    @default {
+                      <input
+                        type="text"
+                        [formControlName]="'attr_' + field.name"
+                        [placeholder]="field.placeholder || ''"
+                        class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                      />
+                    }
+                  }
+                </div>
+              }
+            </div>
+
+            <!-- Variant Images Section -->
+            <div class="mt-4 border-t border-gray-200 pt-4 dark:border-gray-700">
+              <label class="mb-2 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                Variant Images <span class="text-gray-500">(up to {{ maxVariantImages }})</span>
+              </label>
+              <div class="flex flex-wrap gap-2">
+                @for (preview of getVariantImagePreviews(variantIdx); track $index; let imgIdx = $index) {
+                  <div class="group relative h-16 w-16 overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700">
+                    <img [src]="preview" alt="Variant image" class="h-full w-full object-cover" />
+                    <button
+                      type="button"
+                      (click)="removeVariantImage(variantIdx, imgIdx)"
+                      class="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 transition-opacity group-hover:opacity-100"
+                    >
+                      <svg class="h-5 w-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                      </svg>
+                    </button>
+                  </div>
+                }
+                @if (getVariantImagePreviews(variantIdx).length < maxVariantImages) {
+                  <label class="flex h-16 w-16 cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 hover:border-blue-500 hover:bg-blue-50 dark:border-gray-600 dark:bg-gray-800 dark:hover:border-blue-500 dark:hover:bg-gray-700">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      class="hidden"
+                      (change)="onVariantImagesSelect($event, variantIdx)"
+                    />
+                    <svg class="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                  </label>
+                }
+              </div>
+            </div>
+
+            <div class="mt-3 flex items-center">
+              <label class="relative inline-flex cursor-pointer items-center">
+                <input
+                  type="checkbox"
+                  formControlName="active"
+                  class="peer sr-only"
+                />
+                <div class="peer h-6 w-11 rounded-full bg-gray-200 after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:bg-blue-600 peer-checked:after:translate-x-full peer-checked:after:border-white peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:border-gray-600 dark:bg-gray-700 dark:peer-focus:ring-blue-800"></div>
+                <span class="ml-3 text-sm font-medium text-gray-700 dark:text-gray-300">Active</span>
+              </label>
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Validation Summary -->
+      @if (productForm.invalid && getInvalidFields().length > 0) {
+        <div class="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-900/20">
+          <svg class="mt-0.5 h-5 w-5 flex-shrink-0 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+          </svg>
+          <div class="flex-1">
+            <p class="text-sm font-medium text-amber-800 dark:text-amber-300">Some required fields are missing:</p>
+            <ul class="mt-1 list-inside list-disc text-sm text-amber-700 dark:text-amber-400">
+              @for (field of getInvalidFields(); track field) {
+                <li>{{ formatFieldName(field) }}</li>
+              }
+            </ul>
+            <p class="mt-2 text-xs text-amber-600 dark:text-amber-500">
+              <strong>Tip:</strong> Please fill in all required fields marked with * to update the product.
+            </p>
+          </div>
+        </div>
+      }
+
+      <!-- Action Buttons -->
+      <div class="flex items-center justify-end gap-3 border-t border-gray-200 pt-6 dark:border-gray-800">
+        <button
+          type="button"
+          (click)="onCancel()"
+          class="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          [disabled]="productForm.invalid"
+          class="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Update Product
+        </button>
+      </div>
+    </form>
+  </div>
+}

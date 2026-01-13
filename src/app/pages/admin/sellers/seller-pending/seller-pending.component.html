@@ -1,0 +1,46 @@
+<div class="p-6">
+      <div class="mb-6">
+        <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Pending Seller Approvals</h1>
+        <p class="text-gray-600 dark:text-gray-400 mt-1">Review and approve new seller registrations</p>
+      </div>
+
+      <div *ngIf="loading" class="flex justify-center py-12">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+
+      <div *ngIf="!loading" class="grid gap-4">
+        <div *ngFor="let seller of pendingSellers" class="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm border border-gray-200 dark:border-gray-700">
+          <div class="flex items-start justify-between">
+            <div class="flex items-center">
+              <div class="h-12 w-12 rounded-full bg-yellow-100 dark:bg-yellow-900/30 flex items-center justify-center">
+                <span class="text-lg font-bold text-yellow-600 dark:text-yellow-400">{{ getInitials(seller.name) }}</span>
+              </div>
+              <div class="ml-4">
+                <h3 class="text-lg font-semibold text-gray-900 dark:text-white">{{ seller.storeName }}</h3>
+                <p class="text-sm text-gray-500 dark:text-gray-400">{{ seller.name }} • {{ seller.email }}</p>
+                <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">Applied: {{ seller.createdAt | date:'medium' }}</p>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <button (click)="approveSeller(seller)" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
+                Approve
+              </button>
+              <button (click)="rejectSeller(seller)" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors">
+                Reject
+              </button>
+              <a [routerLink]="['/dashboard/admin/sellers', seller._id]" class="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+                View Details
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div *ngIf="pendingSellers.length === 0" class="text-center py-12 bg-white dark:bg-gray-800 rounded-lg">
+          <svg class="w-16 h-16 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          <p class="text-gray-500 dark:text-gray-400 text-lg">No pending approvals</p>
+          <p class="text-gray-400 dark:text-gray-500 text-sm mt-1">All seller applications have been reviewed</p>
+        </div>
+      </div>
+    </div>

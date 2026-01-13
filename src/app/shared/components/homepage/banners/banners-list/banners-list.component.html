@@ -1,0 +1,239 @@
+<div class="rounded-sm border border-stroke bg-white shadow-default dark:border-strokedark dark:bg-boxdark">
+  <!-- Header -->
+  <div class="border-b border-stroke bg-gradient-to-r from-primary/5 to-transparent px-4 py-6 dark:border-strokedark sm:px-6 xl:px-7.5">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <h4 class="text-2xl font-bold text-black dark:text-white">
+          Banner Management
+        </h4>
+        <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
+          Manage homepage banners and promotional content
+        </p>
+      </div>
+      <button
+        (click)="openAddModal()"
+        class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 text-center font-semibold  shadow-lg transition hover:bg-opacity-90 hover:shadow-xl"
+      >
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+        </svg>
+        Create New Banner
+      </button>
+    </div>
+
+    <!-- Quick Stats -->
+    @if (!loading() && banners().length > 0) {
+      <div class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <div class="rounded-lg bg-white p-4 shadow-sm dark:bg-boxdark-2">
+          <div class="flex items-center gap-3">
+            <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
+              <svg class="h-5 w-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+              </svg>
+            </div>
+            <div>
+              <p class="text-2xl font-bold text-black dark:text-white">{{ banners().length }}</p>
+              <p class="text-xs text-gray-500 dark:text-gray-400">Total Banners</p>
+            </div>
+          </div>
+        </div>
+        <div class="rounded-lg bg-white p-4 shadow-sm dark:bg-boxdark-2">
+          <div class="flex items-center gap-3">
+            <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-green-100 dark:bg-green-900/30">
+              <svg class="h-5 w-5 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+              </svg>
+            </div>
+            <div>
+              <p class="text-2xl font-bold text-black dark:text-white">{{ getActiveBanners() }}</p>
+              <p class="text-xs text-gray-500 dark:text-gray-400">Active</p>
+            </div>
+          </div>
+        </div>
+        <div class="rounded-lg bg-white p-4 shadow-sm dark:bg-boxdark-2">
+          <div class="flex items-center gap-3">
+            <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-gray-100 dark:bg-gray-700">
+              <svg class="h-5 w-5 text-gray-600 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+              </svg>
+            </div>
+            <div>
+              <p class="text-2xl font-bold text-black dark:text-white">{{ getInactiveBanners() }}</p>
+              <p class="text-xs text-gray-500 dark:text-gray-400">Inactive</p>
+            </div>
+          </div>
+        </div>
+        <div class="rounded-lg bg-white p-4 shadow-sm dark:bg-boxdark-2">
+          <div class="flex items-center gap-3">
+            <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-900/30">
+              <svg class="h-5 w-5 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"></path>
+              </svg>
+            </div>
+            <div>
+              <p class="text-2xl font-bold text-black dark:text-white">{{ banners().length > 0 ? banners()[0].priority : 0 }}</p>
+              <p class="text-xs text-gray-500 dark:text-gray-400">Top Priority</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- Loading State -->
+  @if (loading()) {
+    <div class="flex items-center justify-center p-12">
+      <div class="h-12 w-12 animate-spin rounded-full border-4 border-solid border-primary border-t-transparent"></div>
+    </div>
+  }
+
+  <!-- Banners Grid -->
+  @if (!loading()) {
+    <div class="p-4 sm:p-6">
+      @if (banners().length === 0) {
+        <div class="flex flex-col items-center justify-center py-16">
+          <div class="flex h-20 w-20 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-800">
+            <svg class="h-10 w-10 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+            </svg>
+          </div>
+          <h3 class="mt-4 text-lg font-semibold text-gray-900 dark:text-white">No banners yet</h3>
+          <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">Get started by creating your first banner</p>
+          <button
+            (click)="openAddModal()"
+            class="mt-6 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium  hover:bg-opacity-90"
+          >
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+            </svg>
+            Add Your First Banner
+          </button>
+        </div>
+      }
+
+      <div class="space-y-4">
+        @for (banner of banners(); track banner._id) {
+          <div class="group relative overflow-hidden rounded-xl border border-stroke bg-white shadow-sm transition-all hover:shadow-lg dark:border-strokedark dark:bg-boxdark">
+            <!-- Banner Card -->
+            <div class="flex flex-col lg:flex-row">
+              <!-- Banner Image Preview -->
+              <div class="relative w-full lg:w-2/5 xl:w-1/3">
+                <div class="aspect-[16/9] lg:aspect-auto lg:h-full">
+                  <img
+                    [src]="banner.imageUrl"
+                    [alt]="banner.title || 'Banner'"
+                    class="h-full w-full object-cover"
+                    onerror="this.src='https://via.placeholder.com/800x450?text=No+Image'"
+                  />
+                </div>
+                <!-- Priority Badge -->
+                <div class="absolute left-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/95 shadow-lg backdrop-blur-sm dark:bg-boxdark/95">
+                  <span class="text-sm font-bold text-primary">#{{ banner.priority }}</span>
+                </div>
+                <!-- Status Badge -->
+                <div class="absolute right-4 top-4">
+                  <span
+                    [class]="getStatusClass(banner.status)"
+                    class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold shadow-lg backdrop-blur-sm"
+                  >
+                    <span class="h-1.5 w-1.5 rounded-full" 
+                      [class.bg-green-500]="banner.status === 'active'"
+                      [class.bg-gray-500]="banner.status !== 'active'"></span>
+                    {{ banner.status }}
+                  </span>
+                </div>
+              </div>
+
+              <!-- Banner Details -->
+              <div class="flex flex-1 flex-col justify-between p-6">
+                <div class="flex-1">
+                  <!-- Title & Subtitle -->
+                  <div class="mb-4">
+                    <h3 class="text-xl font-bold text-black dark:text-white">
+                      {{ banner.title || 'Untitled Banner' }}
+                    </h3>
+                    @if (banner.subtitle) {
+                      <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
+                        {{ banner.subtitle }}
+                      </p>
+                    }
+                  </div>
+
+                  <!-- Redirect URL -->
+                  <div class="mb-4 flex items-start gap-2">
+                    <svg class="mt-0.5 h-5 w-5 flex-shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path>
+                    </svg>
+                    <div class="min-w-0 flex-1">
+                      <p class="text-xs font-medium text-gray-500 dark:text-gray-400">Redirect URL</p>
+                      <a 
+                        [href]="banner.redirectTo"
+                        target="_blank"
+                        class="mt-1 block truncate text-sm font-medium text-primary hover:underline"
+                      >
+                        {{ banner.redirectTo }}
+                      </a>
+                    </div>
+                  </div>
+
+                  <!-- Metadata -->
+                  <div class="flex flex-wrap gap-4 text-xs text-gray-500 dark:text-gray-400">
+                    <div class="flex items-center gap-1.5">
+                      <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                      </svg>
+                      <span>Created {{ banner.createdAt | date:'short' }}</span>
+                    </div>
+                    @if (banner.updatedAt !== banner.createdAt) {
+                      <div class="flex items-center gap-1.5">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                        </svg>
+                        <span>Updated {{ banner.updatedAt | date:'short' }}</span>
+                      </div>
+                    }
+                  </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="mt-6 flex items-center gap-3 border-t border-stroke pt-4 dark:border-strokedark">
+                  <button
+                    (click)="openEditModal(banner)"
+                    class="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-stroke bg-white px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 dark:border-strokedark dark:bg-boxdark-2 dark:text-gray-300 dark:hover:bg-gray-800"
+                  >
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                    </svg>
+                    Edit Banner
+                  </button>
+                  <button
+                    (click)="deleteBanner(banner._id)"
+                    class="inline-flex items-center justify-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-medium text-red-700 transition hover:bg-red-100 dark:border-red-900 dark:bg-red-900/20 dark:text-red-400 dark:hover:bg-red-900/30"
+                  >
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                    </svg>
+                    Delete
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>
+
+<!-- Add Banner Modal -->
+<app-add-banner-modal
+  (bannerAdded)="onBannerAdded()"
+></app-add-banner-modal>
+
+<!-- Edit Banner Modal -->
+@if (selectedBanner()) {
+  <app-edit-banner-modal
+    [banner]="selectedBanner()!"
+    (bannerUpdated)="onBannerUpdated()"
+  ></app-edit-banner-modal>
+}

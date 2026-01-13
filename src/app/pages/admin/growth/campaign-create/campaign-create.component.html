@@ -1,0 +1,150 @@
+<div class="p-6">
+  <div class="mb-6">
+    <a routerLink="/dashboard/admin/growth/campaigns" class="text-blue-600 hover:text-blue-700 flex items-center gap-1 text-sm mb-2">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+      </svg>
+      Back to Campaigns
+    </a>
+    <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Create New Campaign</h1>
+    <p class="text-gray-600 dark:text-gray-400 mt-1">Set up a new marketing campaign for sellers</p>
+  </div>
+
+  <form (ngSubmit)="createCampaign()" class="space-y-6">
+    <!-- Basic Information -->
+    <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
+      <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Basic Information</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="md:col-span-2">
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Campaign Name *</label>
+          <input type="text" [(ngModel)]="campaign.name" name="name" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500" placeholder="e.g., Summer Flash Sale 2024">
+        </div>
+        <div class="md:col-span-2">
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Description</label>
+          <textarea [(ngModel)]="campaign.description" name="description" rows="3" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500" placeholder="Describe your campaign..."></textarea>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Campaign Type *</label>
+          <select [(ngModel)]="campaign.type" name="type" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500">
+            <option value="">Select Type</option>
+            <option value="discount">Discount Campaign</option>
+            <option value="flash_sale">Flash Sale</option>
+            <option value="bundle">Bundle Offer</option>
+            <option value="featured">Featured Promotion</option>
+            <option value="loyalty">Loyalty Rewards</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Status</label>
+          <select [(ngModel)]="campaign.status" name="status" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500">
+            <option value="draft">Draft</option>
+            <option value="scheduled">Scheduled</option>
+            <option value="active">Active</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Duration & Budget -->
+    <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
+      <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Duration & Budget</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Start Date *</label>
+          <input type="datetime-local" [(ngModel)]="campaign.startDate" name="startDate" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">End Date *</label>
+          <input type="datetime-local" [(ngModel)]="campaign.endDate" name="endDate" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Budget (USD)</label>
+          <input type="number" [(ngModel)]="campaign.budget" name="budget" min="0" step="100" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500" placeholder="0.00">
+        </div>
+      </div>
+    </div>
+
+    <!-- Discount Settings -->
+    <div *ngIf="campaign.type === 'discount' || campaign.type === 'flash_sale'" class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
+      <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Discount Settings</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Discount Type</label>
+          <select [(ngModel)]="campaign.discountType" name="discountType" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500">
+            <option value="percentage">Percentage</option>
+            <option value="fixed">Fixed Amount</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Discount Value</label>
+          <input type="number" [(ngModel)]="campaign.discountValue" name="discountValue" min="0" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500" [placeholder]="campaign.discountType === 'percentage' ? 'e.g., 20' : 'e.g., 10.00'">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Max Discount Cap</label>
+          <input type="number" [(ngModel)]="campaign.maxDiscountCap" name="maxDiscountCap" min="0" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500" placeholder="Max discount amount">
+        </div>
+      </div>
+    </div>
+
+    <!-- Eligibility Criteria -->
+    <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
+      <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Eligibility Criteria</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Minimum Seller Rating</label>
+          <select [(ngModel)]="campaign.minSellerRating" name="minSellerRating" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500">
+            <option [ngValue]="0">No minimum</option>
+            <option [ngValue]="3">3+ stars</option>
+            <option [ngValue]="3.5">3.5+ stars</option>
+            <option [ngValue]="4">4+ stars</option>
+            <option [ngValue]="4.5">4.5+ stars</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Seller Tier</label>
+          <select [(ngModel)]="campaign.sellerTier" name="sellerTier" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500">
+            <option value="">All Tiers</option>
+            <option value="bronze">Bronze</option>
+            <option value="silver">Silver</option>
+            <option value="gold">Gold</option>
+            <option value="platinum">Platinum</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Min Products Listed</label>
+          <input type="number" [(ngModel)]="campaign.minProducts" name="minProducts" min="0" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500" placeholder="0">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Max Participants</label>
+          <input type="number" [(ngModel)]="campaign.maxParticipants" name="maxParticipants" min="0" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500" placeholder="Unlimited">
+        </div>
+      </div>
+      <div class="mt-4">
+        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Categories (Optional)</label>
+        <div class="flex flex-wrap gap-2">
+          <span *ngFor="let cat of campaign.categories; let i = index" class="px-3 py-1 bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-400 rounded-full text-sm flex items-center gap-1">
+            {{ cat }}
+            <button type="button" (click)="removeCategory(i)" class="ml-1 hover:text-blue-600">×</button>
+          </span>
+          <input type="text" [(ngModel)]="newCategory" name="newCategory" (keydown.enter)="addCategory($event)" class="px-3 py-1 border border-dashed border-gray-300 dark:border-gray-600 rounded-full text-sm bg-transparent focus:outline-none" placeholder="+ Add category">
+        </div>
+      </div>
+    </div>
+
+    <!-- Terms & Conditions -->
+    <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
+      <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Terms & Conditions</h2>
+      <textarea [(ngModel)]="campaign.termsAndConditions" name="termsAndConditions" rows="4" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500" placeholder="Enter campaign terms and conditions..."></textarea>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="flex justify-end gap-4">
+      <a routerLink="/dashboard/admin/growth/campaigns" class="px-6 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">Cancel</a>
+      <button type="button" (click)="saveDraft()" class="px-6 py-2 border border-blue-600 text-blue-600 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/30">Save as Draft</button>
+      <button type="submit" [disabled]="submitting" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 flex items-center gap-2">
+        <span *ngIf="submitting" class="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></span>
+        Create Campaign
+      </button>
+    </div>
+  </form>
+</div>

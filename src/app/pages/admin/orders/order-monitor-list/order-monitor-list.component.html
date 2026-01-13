@@ -1,0 +1,127 @@
+<div class="p-6">
+      <div class="flex justify-between items-center mb-6">
+        <div>
+          <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Orders Monitor</h1>
+          <p class="text-gray-600 dark:text-gray-400 mt-1">Track and manage all seller orders across the platform</p>
+        </div>
+        <button (click)="exportOrders()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+          Export Report
+        </button>
+      </div>
+
+      <!-- Stats Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+          <div class="text-sm text-gray-500 dark:text-gray-400">Total Orders</div>
+          <div class="text-2xl font-bold text-gray-900 dark:text-white">{{ stats.total }}</div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+          <div class="text-sm text-gray-500 dark:text-gray-400">Pending</div>
+          <div class="text-2xl font-bold text-yellow-600 dark:text-yellow-400">{{ stats.pending }}</div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+          <div class="text-sm text-gray-500 dark:text-gray-400">Processing</div>
+          <div class="text-2xl font-bold text-blue-600 dark:text-blue-400">{{ stats.processing }}</div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+          <div class="text-sm text-gray-500 dark:text-gray-400">Delivered</div>
+          <div class="text-2xl font-bold text-green-600 dark:text-green-400">{{ stats.delivered }}</div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+          <div class="text-sm text-gray-500 dark:text-gray-400">SLA Breach</div>
+          <div class="text-2xl font-bold text-red-600 dark:text-red-400">{{ stats.slaViolations }}</div>
+        </div>
+      </div>
+
+      <!-- Filters -->
+      <div class="flex flex-wrap gap-4 mb-6">
+        <input type="text" [(ngModel)]="searchTerm" (ngModelChange)="filterOrders()" placeholder="Search by Order ID..." class="px-4 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white">
+        <select [(ngModel)]="statusFilter" (ngModelChange)="filterOrders()" class="px-4 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white">
+          <option value="">All Status</option>
+          <option value="pending">Pending</option>
+          <option value="processing">Processing</option>
+          <option value="shipped">Shipped</option>
+          <option value="delivered">Delivered</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+        <select [(ngModel)]="sellerFilter" (ngModelChange)="filterOrders()" class="px-4 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white">
+          <option value="">All Sellers</option>
+          <option *ngFor="let seller of sellers" [value]="seller.id">{{ seller.name }}</option>
+        </select>
+        <input type="date" [(ngModel)]="dateFrom" (ngModelChange)="filterOrders()" class="px-4 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white">
+        <input type="date" [(ngModel)]="dateTo" (ngModelChange)="filterOrders()" class="px-4 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white">
+      </div>
+
+      <!-- Loading State -->
+      <div *ngIf="loading" class="flex justify-center py-12">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+
+      <!-- Orders Table -->
+      <div *ngIf="!loading" class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+            <thead class="bg-gray-50 dark:bg-gray-900/50">
+              <tr>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Order ID</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Seller</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Customer</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Amount</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Status</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">SLA</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Date</th>
+                <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+              <tr *ngFor="let order of orders" class="hover:bg-gray-50 dark:hover:bg-gray-700/50">
+                <td class="px-6 py-4 whitespace-nowrap">
+                  <span class="text-sm font-mono text-gray-900 dark:text-white">{{ order.orderNumber }}</span>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                  <div class="text-sm text-gray-900 dark:text-white">{{ (order.sellerId && order.sellerId.storeName) || 'Unknown' }}</div>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                  <div class="text-sm text-gray-900 dark:text-white">{{ (order.userId && order.userId.fullName) || 'Unknown' }}</div>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                  <span class="text-sm text-gray-900 dark:text-white">₹{{ order.totalAmount | number }}</span>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                  <span [ngClass]="getStatusClass(order.orderStatus)" class="px-2 py-1 text-xs rounded-full">
+                    {{ order.orderStatus | titlecase }}
+                  </span>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                  <span *ngIf="order.slaStatus.breached" class="text-red-600 dark:text-red-400 text-sm">⚠️ Breached</span>
+                  <span *ngIf="!order.slaStatus.breached" class="text-green-600 dark:text-green-400 text-sm">✓ On Track</span>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                  {{ order.createdAt | date:'short' }}
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-right">
+                  <a [routerLink]="['/dashboard/admin/orders', order._id]" class="text-blue-600 hover:text-blue-800 dark:text-blue-400 mr-3">View</a>
+                  <button *ngIf="order.isDelayed" (click)="escalateOrder(order)" class="text-red-600 hover:text-red-800 dark:text-red-400">Escalate</button>
+                </td>
+              </tr>
+              <tr *ngIf="orders.length === 0">
+                <td colspan="8" class="px-6 py-12 text-center text-gray-500 dark:text-gray-400">
+                  No orders found
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="px-6 py-4 border-t border-gray-200 dark:border-gray-700 flex justify-between items-center">
+          <span class="text-sm text-gray-500 dark:text-gray-400">
+            Showing {{ orders.length }} of {{ totalOrders }} orders
+          </span>
+          <div class="flex gap-2">
+            <button [disabled]="currentPage === 1" (click)="changePage(currentPage - 1)" class="px-3 py-1 bg-gray-200 dark:bg-gray-700 rounded disabled:opacity-50">Previous</button>
+            <button [disabled]="!hasMore" (click)="changePage(currentPage + 1)" class="px-3 py-1 bg-gray-200 dark:bg-gray-700 rounded disabled:opacity-50">Next</button>
+          </div>
+        </div>
+      </div>
+    </div>

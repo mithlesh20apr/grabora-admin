@@ -1,0 +1,90 @@
+<div class="p-6">
+  <div class="flex justify-between items-center mb-6">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Disputes</h1>
+      <p class="text-gray-600 dark:text-gray-400 mt-1">Manage customer-seller disputes</p>
+    </div>
+  </div>
+
+  <!-- Stats Cards -->
+  <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+    <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+      <div class="text-sm text-gray-500 dark:text-gray-400">Open Disputes</div>
+      <div class="text-2xl font-bold text-red-600 dark:text-red-400">{{ getStatusCount('open') }}</div>
+    </div>
+    <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+      <div class="text-sm text-gray-500 dark:text-gray-400">Under Review</div>
+      <div class="text-2xl font-bold text-yellow-600 dark:text-yellow-400">{{ getStatusCount('under_review') }}</div>
+    </div>
+    <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+      <div class="text-sm text-gray-500 dark:text-gray-400">Resolved</div>
+      <div class="text-2xl font-bold text-green-600 dark:text-green-400">{{ getStatusCount('resolved') }}</div>
+    </div>
+    <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+      <div class="text-sm text-gray-500 dark:text-gray-400">Total Value</div>
+      <div class="text-2xl font-bold text-purple-600 dark:text-purple-400">₹{{ getTotalValue() | number }}</div>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="flex flex-wrap gap-4 mb-6">
+    <input type="text" [(ngModel)]="searchTerm" (ngModelChange)="filterDisputes()" placeholder="Search disputes..." class="flex-1 px-4 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white">
+    <select [(ngModel)]="statusFilter" (ngModelChange)="filterDisputes()" class="px-4 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white">
+      <option value="">All Status</option>
+      <option value="open">Open</option>
+      <option value="under_review">Under Review</option>
+      <option value="resolved">Resolved</option>
+      <option value="escalated">Escalated</option>
+    </select>
+    <select [(ngModel)]="typeFilter" (ngModelChange)="filterDisputes()" class="px-4 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white">
+      <option value="">All Types</option>
+      <option value="refund">Refund</option>
+      <option value="product_quality">Product Quality</option>
+      <option value="delivery">Delivery Issue</option>
+      <option value="fraud">Fraud</option>
+    </select>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="loading" class="flex justify-center py-12">
+    <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+  </div>
+
+  <!-- Disputes List -->
+  <div *ngIf="!loading" class="space-y-4">
+    <div *ngFor="let dispute of disputes" class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
+      <div class="flex items-start justify-between">
+        <div class="flex-1">
+          <div class="flex items-center gap-3">
+            <span class="font-mono text-sm text-gray-600 dark:text-gray-400">{{ dispute.disputeId }}</span>
+            <span [ngClass]="getStatusClass(dispute.status)" class="px-2 py-0.5 text-xs rounded-full">
+              {{ dispute.status | titlecase }}
+            </span>
+            <span [ngClass]="getTypeClass(dispute.type || 'refund')" class="px-2 py-0.5 text-xs rounded-full">
+              {{ dispute.type | titlecase }}
+            </span>
+          </div>
+          <h3 class="font-semibold text-gray-900 dark:text-white mt-2">{{ $any(dispute).reason || dispute.description || dispute.subject }}</h3>
+          <div class="flex items-center gap-4 mt-2 text-sm text-gray-500 dark:text-gray-400">
+            <span>Order: {{ dispute.orderId?.orderNumber || dispute.orderId }}</span>
+            <span>•</span>
+            <span>Customer: {{ dispute.userId?.fullName || $any(dispute).customerName || 'N/A' }}</span>
+            <span>•</span>
+            <span>Seller: {{ dispute.sellerId?.storeName || $any(dispute).sellerName || 'N/A' }}</span>
+          </div>
+        </div>
+        <div class="text-right ml-4">
+          <p class="text-lg font-semibold text-gray-900 dark:text-white">₹{{ dispute.amount | number }}</p>
+          <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">{{ dispute.createdAt | date:'short' }}</p>
+          <a [routerLink]="['/dashboard/admin/support/disputes', dispute._id]" class="inline-block mt-2 text-blue-600 hover:text-blue-800 dark:text-blue-400 text-sm">
+            View Details →
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div *ngIf="disputes.length === 0" class="text-center py-12 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
+      <p class="text-gray-500 dark:text-gray-400">No disputes found</p>
+    </div>
+  </div>
+</div>

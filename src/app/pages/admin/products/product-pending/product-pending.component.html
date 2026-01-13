@@ -1,0 +1,76 @@
+<div class="p-6">
+      <div class="mb-6">
+        <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Pending Products</h1>
+        <p class="text-gray-600 dark:text-gray-400 mt-1">Review and approve products submitted by sellers</p>
+      </div>
+
+      <!-- Stats -->
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+          <div class="text-sm text-gray-500 dark:text-gray-400">Total Pending</div>
+          <div class="text-2xl font-bold text-yellow-600 dark:text-yellow-400">{{ pendingProducts.length }}</div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+          <div class="text-sm text-gray-500 dark:text-gray-400">Today</div>
+          <div class="text-2xl font-bold text-blue-600 dark:text-blue-400">{{ getTodayCount() }}</div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+          <div class="text-sm text-gray-500 dark:text-gray-400">Avg Review Time</div>
+          <div class="text-2xl font-bold text-green-600 dark:text-green-400">2.5h</div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+          <div class="text-sm text-gray-500 dark:text-gray-400">Priority</div>
+          <div class="text-2xl font-bold text-red-600 dark:text-red-400">{{ getPriorityCount() }}</div>
+        </div>
+      </div>
+
+      <!-- Loading State -->
+      <div *ngIf="loading" class="flex justify-center py-12">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+
+      <!-- Product List -->
+      <div *ngIf="!loading" class="space-y-4">
+        <div *ngFor="let product of pendingProducts" class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
+          <div class="flex items-start justify-between">
+            <div class="flex">
+              <div class="h-20 w-20 bg-gray-100 dark:bg-gray-700 rounded-lg overflow-hidden">
+                <img *ngIf="product.images?.[0]" [src]="product.images?.[0]" [alt]="product.name" class="h-full w-full object-cover">
+                <div *ngIf="!product.images?.[0]" class="h-full w-full flex items-center justify-center text-gray-400">
+                  <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                  </svg>
+                </div>
+              </div>
+              <div class="ml-4">
+                <h3 class="font-semibold text-gray-900 dark:text-white">{{ product.name }}</h3>
+                <p class="text-sm text-gray-500 dark:text-gray-400">{{ product.categoryName }}</p>
+                <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">Price: ₹{{ product.price | number }}</p>
+                <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">Seller: {{ product.sellerId.storeName || 'Unknown' }}</p>
+              </div>
+            </div>
+            <div class="flex flex-col items-end gap-2">
+              <span class="text-xs text-gray-500 dark:text-gray-400">{{ product.createdAt | date:'short' }}</span>
+              <div class="flex gap-2">
+                <button (click)="approveProduct(product)" class="px-3 py-1.5 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700">
+                  Approve
+                </button>
+                <button (click)="rejectProduct(product)" class="px-3 py-1.5 bg-red-600 text-white text-sm rounded-lg hover:bg-red-700">
+                  Reject
+                </button>
+                <a [routerLink]="['/dashboard/admin/products', product._id]" class="px-3 py-1.5 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-sm rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600">
+                  Review
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div *ngIf="pendingProducts.length === 0" class="text-center py-12 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
+          <svg class="w-16 h-16 mx-auto text-gray-400 dark:text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          <p class="text-gray-500 dark:text-gray-400 mt-4">No pending products to review</p>
+        </div>
+      </div>
+    </div>

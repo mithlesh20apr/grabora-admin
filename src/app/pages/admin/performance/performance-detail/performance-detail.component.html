@@ -1,0 +1,159 @@
+<div class="p-6">
+      <!-- Back Button -->
+      <a routerLink="/dashboard/admin/performance" class="inline-flex items-center text-blue-600 dark:text-blue-400 hover:underline mb-6">
+        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+        </svg>
+        Back to Performance List
+      </a>
+
+      <div *ngIf="loading" class="flex justify-center py-12">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+
+      <div *ngIf="!loading && performance" class="space-y-6">
+        <!-- Header -->
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center">
+              <div class="h-16 w-16 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
+                <span class="text-2xl font-bold text-blue-600 dark:text-blue-400">{{ getInitials(performance.sellerName) }}</span>
+              </div>
+              <div class="ml-4">
+                <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{{ performance.sellerName }}</h1>
+                <p class="text-gray-600 dark:text-gray-400">{{ performance.storeName }}</p>
+                <div *ngIf="performance.badge" class="mt-2">
+                  <span [ngClass]="getBadgeClass(performance.badge)" class="px-3 py-1 text-sm rounded-full">
+                    {{ performance.badge }} Seller
+                  </span>
+                </div>
+              </div>
+            </div>
+            <a [routerLink]="['/dashboard/admin/sellers', performance.sellerId]" class="px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600">
+              View Seller Profile
+            </a>
+          </div>
+        </div>
+
+        <!-- Key Metrics -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+            <div class="text-sm text-gray-500 dark:text-gray-400">Overall Score</div>
+            <div class="text-3xl font-bold text-blue-600 dark:text-blue-400">{{ performance.overallScore || 0 }}</div>
+          </div>
+          <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+            <div class="text-sm text-gray-500 dark:text-gray-400">Rating</div>
+            <div class="text-3xl font-bold text-yellow-600 dark:text-yellow-400 flex items-center">
+              {{ performance?.rating != null ? performance.rating.toFixed(1) : '0.0' }}
+              <span class="text-lg ml-1">⭐</span>
+            </div>
+          </div>
+          <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+            <div class="text-sm text-gray-500 dark:text-gray-400">Total Orders</div>
+            <div class="text-3xl font-bold text-green-600 dark:text-green-400">{{ performance.totalOrders | number }}</div>
+          </div>
+          <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+            <div class="text-sm text-gray-500 dark:text-gray-400">Revenue</div>
+            <div class="text-3xl font-bold text-purple-600 dark:text-purple-400">₹{{ (performance.totalRevenue || 0) | number }}</div>
+          </div>
+        </div>
+
+        <!-- Performance Breakdown -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Fulfillment Metrics -->
+          <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+            <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Fulfillment Metrics</h3>
+            <div class="space-y-4">
+              <div>
+                <div class="flex justify-between text-sm mb-1">
+                  <span class="text-gray-600 dark:text-gray-400">Order Fulfillment Rate</span>
+                  <span class="text-gray-900 dark:text-white">{{ performance.fulfillmentRate }}%</span>
+                </div>
+                <div class="h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+                  <div [style.width.%]="performance.fulfillmentRate" class="h-full bg-green-500 rounded-full"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between text-sm mb-1">
+                  <span class="text-gray-600 dark:text-gray-400">On-Time Delivery</span>
+                  <span class="text-gray-900 dark:text-white">{{ performance.onTimeDelivery || 0 }}%</span>
+                </div>
+                <div class="h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+                  <div [style.width.%]="performance.onTimeDelivery || 0" class="h-full bg-blue-500 rounded-full"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between text-sm mb-1">
+                  <span class="text-gray-600 dark:text-gray-400">Return Rate</span>
+                  <span class="text-gray-900 dark:text-white">{{ performance.returnRate || 0 }}%</span>
+                </div>
+                <div class="h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+                  <div [style.width.%]="performance.returnRate || 0" class="h-full bg-red-500 rounded-full"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Customer Metrics -->
+          <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+            <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Customer Metrics</h3>
+            <div class="space-y-4">
+              <div class="flex justify-between items-center py-2 border-b border-gray-100 dark:border-gray-700">
+                <span class="text-gray-600 dark:text-gray-400">Response Time</span>
+                <span class="text-gray-900 dark:text-white">{{ performance.avgResponseTime }}h avg</span>
+              </div>
+              <div class="flex justify-between items-center py-2 border-b border-gray-100 dark:border-gray-700">
+                <span class="text-gray-600 dark:text-gray-400">Total Reviews</span>
+                <span class="text-gray-900 dark:text-white">{{ performance.totalReviews || 0 }}</span>
+              </div>
+              <div class="flex justify-between items-center py-2 border-b border-gray-100 dark:border-gray-700">
+                <span class="text-gray-600 dark:text-gray-400">Positive Reviews</span>
+                <span class="text-green-600 dark:text-green-400">{{ performance.positiveReviews || 0 }}%</span>
+              </div>
+              <div class="flex justify-between items-center py-2">
+                <span class="text-gray-600 dark:text-gray-400">Repeat Customers</span>
+                <span class="text-gray-900 dark:text-white">{{ performance.repeatCustomers || 0 }}%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+          <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Performance Trend (Last 30 Days)</h3>
+          <div class="flex items-center justify-around text-center">
+            <div>
+              <p class="text-2xl font-bold text-green-600 dark:text-green-400">+{{ performance.ordersTrend || 0 }}%</p>
+              <p class="text-sm text-gray-500 dark:text-gray-400">Orders</p>
+            </div>
+            <div>
+              <p class="text-2xl font-bold text-blue-600 dark:text-blue-400">+{{ performance.revenueTrend || 0 }}%</p>
+              <p class="text-sm text-gray-500 dark:text-gray-400">Revenue</p>
+            </div>
+            <div>
+              <p class="text-2xl font-bold" [ngClass]="(performance.ratingTrend || 0) >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'">
+                {{ (performance.ratingTrend || 0) >= 0 ? '+' : '' }}{{ performance.ratingTrend || 0 }}
+              </p>
+              <p class="text-sm text-gray-500 dark:text-gray-400">Rating Change</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex gap-4">
+          <button (click)="assignBadge()" class="px-4 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700">
+            Assign Badge
+          </button>
+          <button (click)="sendWarning()" class="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700">
+            Send Warning
+          </button>
+          <button (click)="exportReport()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+            Export Report
+          </button>
+        </div>
+      </div>
+
+      <div *ngIf="!loading && !performance" class="text-center py-12 bg-white dark:bg-gray-800 rounded-lg">
+        <p class="text-gray-500 dark:text-gray-400">Performance data not found</p>
+      </div>
+    </div>

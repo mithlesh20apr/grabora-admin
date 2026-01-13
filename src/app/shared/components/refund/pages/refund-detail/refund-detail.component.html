@@ -1,0 +1,241 @@
+<div class="space-y-6">
+  @if (loading()) {
+    <div class="flex items-center justify-center p-12">
+      <div class="h-8 w-8 animate-spin rounded-full border-4 border-gray-200 border-t-blue-600 dark:border-gray-700 dark:border-t-blue-400"></div>
+    </div>
+  } @else if (error()) {
+    <div class="rounded-2xl border border-red-200 bg-red-50 p-6 dark:border-red-900 dark:bg-red-900/20">
+      <p class="text-red-800 dark:text-red-300">{{ error() }}</p>
+    </div>
+  } @else if (refund()) {
+    <!-- Back Button -->
+    <button
+      (click)="goBack()"
+      class="inline-flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
+    >
+      <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+      </svg>
+      Back to Refunds
+    </button>
+
+    <!-- Refund Header -->
+    <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+      <div class="flex items-start justify-between">
+        <div>
+          <h1 class="text-2xl font-bold text-gray-800 dark:text-white/90">Refund Details</h1>
+          <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+            Created on {{ formatDate(refund()!.createdAt) }}
+          </p>
+        </div>
+        <div class="flex gap-2">
+          <app-badge [color]="getStatusBadgeColor(refund()!.status)">
+            {{ refund()!.status | titlecase }}
+          </app-badge>
+          <app-badge [color]="getTypeBadgeColor(refund()!.type)">
+            {{ refund()!.type | titlecase }}
+          </app-badge>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="mt-6 flex flex-wrap gap-3">
+        <button
+          (click)="viewOrder()"
+          class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+        >
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+          </svg>
+          View Order
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Content Grid -->
+    <div class="grid gap-6 lg:grid-cols-3">
+      <!-- Left Column - Main Details -->
+      <div class="lg:col-span-2 space-y-6">
+        <!-- Refund Information -->
+        <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+          <h2 class="text-lg font-semibold text-gray-800 dark:text-white/90">Refund Information</h2>
+          
+          <div class="mt-6 grid gap-6 sm:grid-cols-2">
+            <div>
+              <span class="text-sm text-gray-500 dark:text-gray-400">Refund ID</span>
+              <p class="mt-1 font-medium text-gray-800 dark:text-white/90">
+                {{ refund()!.providerRefundId || refund()!._id }}
+              </p>
+            </div>
+
+            <div>
+              <span class="text-sm text-gray-500 dark:text-gray-400">Order ID</span>
+              <p class="mt-1 font-medium text-gray-800 dark:text-white/90">
+                <a [routerLink]="['/dashboard/orders/tracking', refund()!.orderId]" class="text-blue-600 hover:text-blue-700 dark:text-blue-400">
+                  {{ refund()!.orderId }}
+                </a>
+              </p>
+            </div>
+
+            <div>
+              <span class="text-sm text-gray-500 dark:text-gray-400">Amount</span>
+              <p class="mt-1 text-2xl font-bold text-gray-800 dark:text-white/90">
+                {{ formatCurrency(refund()!.amount, refund()!.currency) }}
+              </p>
+            </div>
+
+            <div>
+              <span class="text-sm text-gray-500 dark:text-gray-400">Currency</span>
+              <p class="mt-1 font-medium text-gray-800 dark:text-white/90">{{ refund()!.currency }}</p>
+            </div>
+
+            <div>
+              <span class="text-sm text-gray-500 dark:text-gray-400">Refund Type</span>
+              <div class="mt-1">
+                <app-badge [color]="getTypeBadgeColor(refund()!.type)">
+                  {{ refund()!.type | titlecase }}
+                </app-badge>
+              </div>
+            </div>
+
+            <div>
+              <span class="text-sm text-gray-500 dark:text-gray-400">Status</span>
+              <div class="mt-1">
+                <app-badge [color]="getStatusBadgeColor(refund()!.status)">
+                  {{ refund()!.status | titlecase }}
+                </app-badge>
+              </div>
+            </div>
+
+            @if (refund()!.reason) {
+              <div class="sm:col-span-2">
+                <span class="text-sm text-gray-500 dark:text-gray-400">Reason</span>
+                <p class="mt-1 text-gray-800 dark:text-white/90">{{ refund()!.reason }}</p>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Payment Provider Details -->
+        <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+          <h2 class="text-lg font-semibold text-gray-800 dark:text-white/90">Payment Provider Details</h2>
+          
+          <div class="mt-6 grid gap-6 sm:grid-cols-2">
+            <div>
+              <span class="text-sm text-gray-500 dark:text-gray-400">Provider</span>
+              <p class="mt-1 font-medium text-gray-800 dark:text-white/90">{{ refund()!.provider | titlecase }}</p>
+            </div>
+
+            @if (refund()!.providerRefundId) {
+              <div>
+                <span class="text-sm text-gray-500 dark:text-gray-400">Provider Refund ID</span>
+                <p class="mt-1 font-mono text-sm text-gray-800 dark:text-white/90">{{ refund()!.providerRefundId }}</p>
+              </div>
+            }
+
+            @if (refund()!.providerPaymentId) {
+              <div>
+                <span class="text-sm text-gray-500 dark:text-gray-400">Provider Payment ID</span>
+                <p class="mt-1 font-mono text-sm text-gray-800 dark:text-white/90">{{ refund()!.providerPaymentId }}</p>
+              </div>
+            }
+
+            @if (refund()!.paymentIntentId) {
+              <div>
+                <span class="text-sm text-gray-500 dark:text-gray-400">Payment Intent ID</span>
+                <p class="mt-1 font-mono text-sm text-gray-800 dark:text-white/90">{{ refund()!.paymentIntentId }}</p>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Metadata -->
+        @if (refund()!.meta && Object.keys(refund()!.meta).length > 0) {
+          <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+            <h2 class="text-lg font-semibold text-gray-800 dark:text-white/90">Provider Metadata</h2>
+            
+            <div class="mt-4 rounded-lg bg-gray-50 p-4 dark:bg-gray-800/50">
+              <pre class="text-xs text-gray-600 dark:text-gray-400 overflow-x-auto">{{ refund()!.meta | json }}</pre>
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Right Column - Sidebar -->
+      <div class="space-y-6">
+        <!-- Timeline -->
+        <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+          <h2 class="text-lg font-semibold text-gray-800 dark:text-white/90">Timeline</h2>
+          
+          <div class="mt-6 space-y-4">
+            <!-- Created -->
+            <div class="relative pl-8">
+              <div class="absolute left-0 top-1 h-6 w-6 rounded-full border-4 border-white bg-blue-600 dark:border-gray-900"></div>
+              <div class="absolute left-3 top-7 h-full w-0.5 bg-gray-200 dark:bg-gray-700"></div>
+              
+              <div>
+                <p class="font-medium text-gray-800 dark:text-white/90">Refund Created</p>
+                <p class="text-sm text-gray-500 dark:text-gray-400">{{ formatDate(refund()!.createdAt) }}</p>
+              </div>
+            </div>
+
+            <!-- Status Updates -->
+            @if (refund()!.status === 'processed') {
+              <div class="relative pl-8">
+                <div class="absolute left-0 top-1 h-6 w-6 rounded-full border-4 border-white bg-green-600 dark:border-gray-900"></div>
+                
+                <div>
+                  <p class="font-medium text-gray-800 dark:text-white/90">Refund Processed</p>
+                  <p class="text-sm text-gray-500 dark:text-gray-400">{{ formatDate(refund()!.updatedAt) }}</p>
+                </div>
+              </div>
+            }
+
+            @if (refund()!.status === 'failed') {
+              <div class="relative pl-8">
+                <div class="absolute left-0 top-1 h-6 w-6 rounded-full border-4 border-white bg-red-600 dark:border-gray-900"></div>
+                
+                <div>
+                  <p class="font-medium text-gray-800 dark:text-white/90">Refund Failed</p>
+                  <p class="text-sm text-gray-500 dark:text-gray-400">{{ formatDate(refund()!.updatedAt) }}</p>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Initiated By -->
+        <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+          <h2 class="text-lg font-semibold text-gray-800 dark:text-white/90">Initiated By</h2>
+          
+          <div class="mt-4 space-y-3">
+            <div>
+              <span class="text-sm text-gray-500 dark:text-gray-400">Name</span>
+              <p class="mt-1 font-medium text-gray-800 dark:text-white/90">{{ getInitiatedByName(refund()!.initiatedBy) }}</p>
+            </div>
+            <div>
+              <span class="text-sm text-gray-500 dark:text-gray-400">Email</span>
+              <p class="mt-1 font-medium text-gray-800 dark:text-white/90">{{ getInitiatedByEmail(refund()!.initiatedBy) }}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Timestamps -->
+        <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+          <h2 class="text-lg font-semibold text-gray-800 dark:text-white/90">Timestamps</h2>
+          
+          <div class="mt-4 space-y-3">
+            <div>
+              <span class="text-sm text-gray-500 dark:text-gray-400">Created At</span>
+              <p class="mt-1 text-sm text-gray-800 dark:text-white/90">{{ formatDate(refund()!.createdAt) }}</p>
+            </div>
+            <div>
+              <span class="text-sm text-gray-500 dark:text-gray-400">Last Updated</span>
+              <p class="mt-1 text-sm text-gray-800 dark:text-white/90">{{ formatDate(refund()!.updatedAt) }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

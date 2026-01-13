@@ -1,0 +1,133 @@
+<div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+  <!-- Header -->
+  <div class="flex items-center justify-between mb-6">
+    <div>
+      <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">Sales Analytics</h3>
+      <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Revenue and order trends</p>
+    </div>
+    
+    <!-- View Toggle -->
+    <div class="inline-flex rounded-lg border border-gray-200 p-1 dark:border-gray-700">
+      <button
+        (click)="switchView('daily')"
+        [class.bg-blue-600]="selectedView() === 'daily'"
+        [class.text-white]="selectedView() === 'daily'"
+        [class.text-gray-700]="selectedView() !== 'daily'"
+        [class.dark:text-gray-300]="selectedView() !== 'daily'"
+        class="rounded-md px-3 py-1.5 text-sm font-medium transition-colors"
+      >
+        Daily
+      </button>
+      <button
+        (click)="switchView('monthly')"
+        [class.bg-blue-600]="selectedView() === 'monthly'"
+        [class.text-white]="selectedView() === 'monthly'"
+        [class.text-gray-700]="selectedView() !== 'monthly'"
+        [class.dark:text-gray-300]="selectedView() !== 'monthly'"
+        class="rounded-md px-3 py-1.5 text-sm font-medium transition-colors"
+      >
+        Monthly
+      </button>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="flex items-center justify-center py-12">
+      <div class="h-8 w-8 animate-spin rounded-full border-4 border-gray-200 border-t-blue-600 dark:border-gray-700 dark:border-t-blue-400"></div>
+    </div>
+  } @else {
+    <!-- Stats Summary -->
+    <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div class="rounded-lg bg-blue-50 p-4 dark:bg-blue-900/20">
+        <div class="text-sm text-blue-700 dark:text-blue-400">Total Revenue</div>
+        <div class="mt-1 text-2xl font-bold text-blue-900 dark:text-blue-300">
+          {{ formatCurrency(getTotalRevenue()) }}
+        </div>
+      </div>
+      <div class="rounded-lg bg-green-50 p-4 dark:bg-green-900/20">
+        <div class="text-sm text-green-700 dark:text-green-400">Total Orders</div>
+        <div class="mt-1 text-2xl font-bold text-green-900 dark:text-green-300">
+          {{ getTotalOrders() | number }}
+        </div>
+      </div>
+      <div class="rounded-lg bg-purple-50 p-4 dark:bg-purple-900/20">
+        <div class="text-sm text-purple-700 dark:text-purple-400">Avg Order Value</div>
+        <div class="mt-1 text-2xl font-bold text-purple-900 dark:text-purple-300">
+          {{ formatCurrency(getAverageOrderValue()) }}
+        </div>
+      </div>
+    </div>
+
+    @if (getCurrentData().length > 0) {
+      <!-- Chart -->
+      <div class="relative">
+        <!-- Y-axis labels -->
+        <div class="absolute left-0 top-0 flex h-64 flex-col justify-between text-xs text-gray-500 dark:text-gray-400">
+          <span>{{ formatCurrency(getActualMaxRevenue()) }}</span>
+          <span>{{ formatCurrency(getActualMaxRevenue() * 0.75) }}</span>
+          <span>{{ formatCurrency(getActualMaxRevenue() * 0.5) }}</span>
+          <span>{{ formatCurrency(getActualMaxRevenue() * 0.25) }}</span>
+          <span>₹0</span>
+        </div>
+
+        <!-- Chart Area -->
+        <div class="ml-16 overflow-x-auto">
+          <div class="flex h-64 items-end gap-4" [style.min-width.px]="getCurrentData().length * 80">
+            @for (item of getCurrentData(); track item.date) {
+              <div class="flex flex-1 flex-col items-center">
+                <!-- Bars Container -->
+                <div class="relative flex h-56 w-full items-end justify-center gap-1">
+                  <!-- Revenue Bar -->
+                  <div
+                    class="group relative w-8 min-h-[4px] rounded-t-md bg-blue-500 transition-all hover:bg-blue-600 cursor-pointer"
+                    [style.height.px]="getBarHeightPx(item.revenue, getMaxRevenue(), 220)"
+                    [title]="'Revenue: ' + formatCurrency(item.revenue)"
+                  >
+                    <div class="absolute bottom-full left-1/2 mb-2 hidden -translate-x-1/2 whitespace-nowrap rounded bg-gray-900 px-2 py-1 text-xs text-white group-hover:block z-10">
+                      {{ formatCurrency(item.revenue) }}
+                    </div>
+                  </div>
+                  
+                  <!-- Orders Bar -->
+                  <div
+                    class="group relative w-8 min-h-[4px] rounded-t-md bg-green-500 transition-all hover:bg-green-600 cursor-pointer"
+                    [style.height.px]="getBarHeightPx(item.orders, getMaxOrders(), 220)"
+                    [title]="'Orders: ' + item.orders"
+                  >
+                    <div class="absolute bottom-full left-1/2 mb-2 hidden -translate-x-1/2 whitespace-nowrap rounded bg-gray-900 px-2 py-1 text-xs text-white group-hover:block z-10">
+                      {{ item.orders }} orders
+                    </div>
+                  </div>
+                </div>
+                
+                <!-- Date Label -->
+                <div class="mt-2 text-xs text-gray-500 dark:text-gray-400 text-center">
+                  {{ formatDate(item.date) }}
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- X-axis line -->
+        <div class="ml-16 mt-2 border-t border-gray-200 dark:border-gray-700"></div>
+      </div>
+
+      <!-- Legend -->
+      <div class="mt-6 flex items-center justify-center gap-6">
+        <div class="flex items-center gap-2">
+          <div class="h-3 w-3 rounded bg-blue-500"></div>
+          <span class="text-sm text-gray-600 dark:text-gray-400">Revenue</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="h-3 w-3 rounded bg-green-500"></div>
+          <span class="text-sm text-gray-600 dark:text-gray-400">Orders</span>
+        </div>
+      </div>
+    } @else {
+      <div class="py-12 text-center text-gray-500 dark:text-gray-400">
+        No sales data available
+      </div>
+    }
+  }
+</div>

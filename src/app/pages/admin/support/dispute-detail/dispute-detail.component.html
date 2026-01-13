@@ -1,0 +1,180 @@
+<div class="p-6">
+  <!-- Back Button -->
+  <a routerLink="/dashboard/admin/support/disputes" class="inline-flex items-center text-blue-600 dark:text-blue-400 hover:underline mb-6">
+    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+    </svg>
+    Back to Disputes
+  </a>
+
+  <div *ngIf="loading" class="flex justify-center py-12">
+    <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+  </div>
+
+  <div *ngIf="!loading && dispute" class="space-y-6">
+    <!-- Header -->
+    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+      <div class="flex justify-between items-start">
+        <div>
+          <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Dispute {{ dispute.disputeId }}</h1>
+          <p class="text-gray-600 dark:text-gray-400 mt-1">{{ $any(dispute).reason || dispute.description }}</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <span [ngClass]="getStatusClass(dispute.status)" class="px-3 py-1 text-sm rounded-full">
+            {{ dispute.status | titlecase }}
+          </span>
+          <span class="text-xl font-bold text-gray-900 dark:text-white">₹{{ dispute.amount | number }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- Main Content -->
+      <div class="lg:col-span-2 space-y-6">
+        <!-- Dispute Details -->
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+          <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Dispute Details</h3>
+          <div class="space-y-4">
+            <div>
+              <label class="text-sm text-gray-500 dark:text-gray-400">Description</label>
+              <p class="text-gray-900 dark:text-white mt-1">{{ dispute.description }}</p>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="text-sm text-gray-500 dark:text-gray-400">Type</label>
+                <p class="text-gray-900 dark:text-white">{{ dispute.type | titlecase }}</p>
+              </div>
+              <div>
+                <label class="text-sm text-gray-500 dark:text-gray-400">Order ID</label>
+                <a [routerLink]="['/dashboard/admin/orders', dispute.orderId]" class="text-blue-600 dark:text-blue-400 hover:underline">{{ dispute.orderId }}</a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Evidence -->
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+          <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Evidence</h3>
+          <div class="space-y-4">
+            <!-- Customer Evidence -->
+            <div>
+              <h4 class="font-medium text-gray-900 dark:text-white mb-2">From Customer</h4>
+              <div *ngIf="$any(dispute).customerEvidence?.length" class="grid grid-cols-3 gap-2">
+                <div *ngFor="let img of $any(dispute).customerEvidence" class="aspect-square bg-gray-100 dark:bg-gray-700 rounded-lg overflow-hidden">
+                  <img [src]="img" class="w-full h-full object-cover">
+                </div>
+              </div>
+              <p *ngIf="!$any(dispute).customerEvidence?.length" class="text-gray-500 dark:text-gray-400 text-sm">No evidence provided</p>
+            </div>
+            <!-- Seller Evidence -->
+            <div>
+              <h4 class="font-medium text-gray-900 dark:text-white mb-2">From Seller</h4>
+              <div *ngIf="$any(dispute).sellerEvidence?.length" class="grid grid-cols-3 gap-2">
+                <div *ngFor="let img of $any(dispute).sellerEvidence" class="aspect-square bg-gray-100 dark:bg-gray-700 rounded-lg overflow-hidden">
+                  <img [src]="img" class="w-full h-full object-cover">
+                </div>
+              </div>
+              <p *ngIf="!$any(dispute).sellerEvidence?.length" class="text-gray-500 dark:text-gray-400 text-sm">No evidence provided</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Resolution -->
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+          <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Resolution</h3>
+          <div class="space-y-4">
+            <div>
+              <label class="block text-sm text-gray-600 dark:text-gray-400 mb-2">Decision</label>
+              <select [(ngModel)]="resolution.decision" class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white">
+                <option value="">Select decision...</option>
+                <option value="favor_customer">In favor of Customer</option>
+                <option value="favor_seller">In favor of Seller</option>
+                <option value="partial_refund">Partial Refund</option>
+                <option value="no_action">No Action Required</option>
+              </select>
+            </div>
+            <div *ngIf="resolution.decision === 'partial_refund'">
+              <label class="block text-sm text-gray-600 dark:text-gray-400 mb-2">Refund Amount</label>
+              <input type="number" [(ngModel)]="resolution.refundAmount" class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white" placeholder="Enter amount">
+            </div>
+            <div>
+              <label class="block text-sm text-gray-600 dark:text-gray-400 mb-2">Notes</label>
+              <textarea [(ngModel)]="resolution.notes" rows="3" class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white" placeholder="Add resolution notes..."></textarea>
+            </div>
+            <button (click)="resolveDispute()" [disabled]="!resolution.decision" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed">
+              Resolve Dispute
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sidebar -->
+      <div class="space-y-6">
+        <!-- Parties -->
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+          <h3 class="font-semibold text-gray-900 dark:text-white mb-4">Parties Involved</h3>
+          <div class="space-y-4">
+            <div>
+              <label class="text-xs text-gray-500 dark:text-gray-400">Customer</label>
+              <p class="text-gray-900 dark:text-white">{{ dispute.userId?.fullName || $any(dispute).customerName || 'N/A' }}</p>
+              <p class="text-sm text-gray-500 dark:text-gray-400">{{ dispute.userId?.email || $any(dispute).customerEmail || 'N/A' }}</p>
+            </div>
+            <div>
+              <label class="text-xs text-gray-500 dark:text-gray-400">Seller</label>
+              <p class="text-gray-900 dark:text-white">{{ dispute.sellerId?.storeName || $any(dispute).sellerName || 'N/A' }}</p>
+              <a [routerLink]="['/dashboard/admin/sellers', dispute.sellerId?._id]" class="text-blue-600 dark:text-blue-400 hover:underline text-sm">View Profile →</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Timeline -->
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+          <h3 class="font-semibold text-gray-900 dark:text-white mb-4">Timeline</h3>
+          <div class="space-y-3">
+            <div class="flex items-start">
+              <div class="w-2 h-2 rounded-full bg-green-500 mt-2 mr-3"></div>
+              <div>
+                <p class="text-sm text-gray-900 dark:text-white">Dispute Opened</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400">{{ dispute.createdAt | date:'medium' }}</p>
+              </div>
+            </div>
+            <div *ngIf="$any(dispute).reviewedAt" class="flex items-start">
+              <div class="w-2 h-2 rounded-full bg-yellow-500 mt-2 mr-3"></div>
+              <div>
+                <p class="text-sm text-gray-900 dark:text-white">Under Review</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400">{{ $any(dispute).reviewedAt | date:'medium' }}</p>
+              </div>
+            </div>
+            <div *ngIf="dispute.resolvedAt" class="flex items-start">
+              <div class="w-2 h-2 rounded-full bg-blue-500 mt-2 mr-3"></div>
+              <div>
+                <p class="text-sm text-gray-900 dark:text-white">Resolved</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400">{{ dispute.resolvedAt | date:'medium' }}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+          <h3 class="font-semibold text-gray-900 dark:text-white mb-4">Actions</h3>
+          <div class="space-y-3">
+            <button (click)="contactCustomer()" class="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+              Contact Customer
+            </button>
+            <button (click)="contactSeller()" class="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+              Contact Seller
+            </button>
+            <button (click)="escalateDispute()" class="w-full px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700">
+              Escalate
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="!loading && !dispute" class="text-center py-12 bg-white dark:bg-gray-800 rounded-lg">
+    <p class="text-gray-500 dark:text-gray-400">Dispute not found</p>
+  </div>
+</div>

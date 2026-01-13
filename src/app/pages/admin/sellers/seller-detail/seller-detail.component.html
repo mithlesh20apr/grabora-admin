@@ -1,0 +1,147 @@
+<div class="p-6">
+      <!-- Back Button -->
+      <a routerLink="/dashboard/admin/sellers" class="inline-flex items-center text-blue-600 dark:text-blue-400 hover:underline mb-6">
+        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+        </svg>
+        Back to Sellers
+      </a>
+
+      <div *ngIf="loading" class="flex justify-center py-12">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+
+      <div *ngIf="!loading && seller" class="space-y-6">
+        <!-- Header Card -->
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm border border-gray-200 dark:border-gray-700">
+          <div class="flex items-start justify-between">
+            <div class="flex items-center">
+              <div class="h-16 w-16 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
+                <span class="text-2xl font-bold text-blue-600 dark:text-blue-400">{{ getInitials(seller.name) }}</span>
+              </div>
+              <div class="ml-4">
+                <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{{ seller.storeName }}</h1>
+                <p class="text-gray-600 dark:text-gray-400">{{ seller.name }}</p>
+                <div class="flex items-center mt-2 space-x-4">
+                  <span [ngClass]="getStatusClass(seller.status)" class="px-3 py-1 text-sm rounded-full font-medium">
+                    {{ seller.status | titlecase }}
+                  </span>
+                  <span *ngIf="seller.isApproved" class="flex items-center text-green-600 dark:text-green-400 text-sm">
+                    <svg class="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                      <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                    </svg>
+                    Verified
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <button *ngIf="!seller.isApproved" (click)="approveSeller()" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
+                Approve
+              </button>
+              <button *ngIf="!seller.isApproved" (click)="rejectSeller()" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700">
+                Reject
+              </button>
+              <button *ngIf="seller.status === 'active'" (click)="suspendSeller()" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700">
+                Suspend
+              </button>
+              <button *ngIf="seller.status === 'suspended'" (click)="reactivateSeller()" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
+                Reactivate
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Info Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <!-- Contact Info -->
+          <div class="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm border border-gray-200 dark:border-gray-700">
+            <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Contact Information</h3>
+            <div class="space-y-3">
+              <div>
+                <label class="text-sm text-gray-500 dark:text-gray-400">Email</label>
+                <p class="text-gray-900 dark:text-white">{{ seller.email }}</p>
+              </div>
+              <div>
+                <label class="text-sm text-gray-500 dark:text-gray-400">Phone</label>
+                <p class="text-gray-900 dark:text-white">{{ seller.mobile || 'N/A' }}</p>
+              </div>
+              <div>
+                <label class="text-sm text-gray-500 dark:text-gray-400">Seller ID</label>
+                <p class="text-gray-900 dark:text-white font-mono text-sm">{{ seller.sellerId }}</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Business Info -->
+          <div class="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm border border-gray-200 dark:border-gray-700">
+            <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Business Information</h3>
+            <div class="space-y-3">
+              <div>
+                <label class="text-sm text-gray-500 dark:text-gray-400">Store Name</label>
+                <p class="text-gray-900 dark:text-white">{{ seller.storeName }}</p>
+              </div>
+              <div>
+                <label class="text-sm text-gray-500 dark:text-gray-400">KYC Status</label>
+                <p class="text-gray-900 dark:text-white">{{ seller.kycStatus || 'N/A' }}</p>
+              </div>
+              <div>
+                <label class="text-sm text-gray-500 dark:text-gray-400">Commission Rate</label>
+                <p class="text-gray-900 dark:text-white">{{ seller.commissionRate || 'N/A' }}%</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Performance Metrics -->
+          <div class="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm border border-gray-200 dark:border-gray-700">
+            <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Performance</h3>
+            <div class="space-y-3">
+              <div class="flex justify-between">
+                <span class="text-gray-500 dark:text-gray-400">Rating</span>
+                <span class="flex items-center text-gray-900 dark:text-white">
+                  <svg class="w-4 h-4 text-yellow-400 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
+                  </svg>
+                  {{ seller.metrics.rating != null ? seller.metrics.rating.toFixed(1) : '0.0' }}
+                </span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-gray-500 dark:text-gray-400">Total Orders</span>
+                <span class="text-gray-900 dark:text-white">{{ seller.metrics.totalOrders || 0 }}</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-gray-500 dark:text-gray-400">Total Products</span>
+                <span class="text-gray-900 dark:text-white">{{ seller.metrics.totalProducts || 0 }}</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-gray-500 dark:text-gray-400">Revenue</span>
+                <span class="text-gray-900 dark:text-white">₹{{ (seller.metrics.totalRevenue || 0) | number }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm border border-gray-200 dark:border-gray-700">
+          <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Quick Actions</h3>
+          <div class="flex flex-wrap gap-3">
+            <a [routerLink]="['/dashboard/admin/performance', seller._id]" class="px-4 py-2 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 rounded-lg hover:bg-blue-200 dark:hover:bg-blue-900/50 transition-colors">
+              View Performance
+            </a>
+            <a [routerLink]="['/dashboard/admin/finance/wallets', seller._id]" class="px-4 py-2 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 rounded-lg hover:bg-green-200 dark:hover:bg-green-900/50 transition-colors">
+              View Wallet
+            </a>
+            <a [routerLink]="['/dashboard/admin/orders']" [queryParams]="{sellerId: seller._id}" class="px-4 py-2 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400 rounded-lg hover:bg-purple-200 dark:hover:bg-purple-900/50 transition-colors">
+              View Orders
+            </a>
+            <a [routerLink]="['/dashboard/admin/products/pending']" [queryParams]="{sellerId: seller._id}" class="px-4 py-2 bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-400 rounded-lg hover:bg-orange-200 dark:hover:bg-orange-900/50 transition-colors">
+              View Products
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div *ngIf="!loading && !seller" class="text-center py-12 bg-white dark:bg-gray-800 rounded-lg">
+        <p class="text-gray-500 dark:text-gray-400">Seller not found</p>
+      </div>
+    </div>

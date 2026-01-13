@@ -1,0 +1,123 @@
+import { Component, inject } from '@angular/core';
+import { ModalService } from '../../../services/modal.service';
+import { CommonModule } from '@angular/common';
+import { InputFieldComponent } from '../../form/input/input-field.component';
+import { ButtonComponent } from '../../ui/button/button.component';
+import { LabelComponent } from '../../form/label/label.component';
+import { ModalComponent } from '../../ui/modal/modal.component';
+import { loadCurrentUserProfile, updateUserProfile, updateUserProfileSuccess } from '../../../../state/auth/auth.actions';
+import { selectCurrentUser } from '../../../../state/auth/auth.selectors';
+import { User } from '../../../../core/models/user.model';
+import { first, Observable, Subject, takeUntil } from 'rxjs';
+import { Store } from '@ngrx/store';
+import { FormControl, FormGroup, FormsModule, Validators } from "@angular/forms";
+import { ReactiveFormsModule } from "@angular/forms";
+import { ToastrService } from 'ngx-toastr';
+import { Actions, ofType } from '@ngrx/effects';
+@Component({
+  selector: 'app-user-info-card',
+  imports: [
+    CommonModule,
+    InputFieldComponent,
+    ButtonComponent,
+    LabelComponent,
+    ModalComponent,
+    FormsModule,
+    ReactiveFormsModule,
+  ],
+  templateUrl: './user-info-card.component.html',
+  styles: ``
+})
+export class UserInfoCardComponent {
+  private store: Store = inject(Store);
+  private actions$ = inject(Actions);
+  user$: Observable<User | null> = this.store.select(selectCurrentUser as any);
+  user: User | null = null;
+  private destroy$ = new Subject<void>();
+  constructor() {}
+  userForm!: FormGroup;
+  private toastr = inject(ToastrService);
+  isOpen = false;
+  openModal() { this.isOpen = true; }
+  closeModal() { this.isOpen = false; }
+
+  ngOnInit() {
+    this.store.dispatch(loadCurrentUserProfile());
+        // Close modal exactly when update profile succeeds (action-based)
+    this.actions$
+      .pipe(ofType(updateUserProfileSuccess), takeUntil(this.destroy$))
+      .subscribe(() => {
+        this.isOpen = false;
+       // try { window.location.reload(); } catch {}
+      });
+    // Build form first with empty defaults
+    this.userForm = new FormGroup({
+      firstName: new FormControl(''),
+      lastName: new FormControl(''),
+      email: new FormControl('', [Validators.required, Validators.email]),
+      phone: new FormControl(''),
+      bio: new FormControl(''),
+      facebook: new FormControl(''),
+      x: new FormControl(''),
+      linkedin: new FormControl(''),
+      instagram: new FormControl(''),
+    });
+
+    // Then patch values when user arrives
+    this.user$.pipe(takeUntil(this.destroy$)).subscribe(user => {
+      this.user = user;
+      if (user) {
+        this.userForm.patchValue({
+          firstName: user.firstName || '',
+          lastName: user.lastName || '',
+          email: user.email || '',
+          phone: user.phone || '',
+          bio: user.bio || '',
+          facebook: user.social?.facebook || '',
+          x: user.social?.x || '',
+          linkedin: user.social?.linkedin || '',
+          instagram: user.social?.instagram || '',
+        });
+      }
+    });
+  }
+  // ngOnDestroy(): void {
+  //   this.destroy$.next();
+  //   this.destroy$.complete();
+  // }
+
+  get avatarUrl(): string {
+    if (!this.user) return '/assets/images/default-avatar.png';
+    const a = this.user.avatar as any;
+    if (!a) return '/assets/images/default-avatar.png';
+    if (typeof a === 'string') return a;
+    return a.url || a.localPath || '/assets/images/default-avatar.png';
+  }
+  handleSave() {
+    // Dispatch updated user profile to store
+    const form = this.userForm.value as any;
+    const base = this.user || {} as User;
+    const payload: User = {
+      ...base,
+      firstName: form.firstName ?? base.firstName,
+      lastName: form.lastName ?? base.lastName,
+      email: form.email ?? base.email,
+      phone: form.phone ?? base.phone,
+      bio: form.bio ?? base.bio,
+      social: {
+        ...(base.social || {}),
+        facebook: form.facebook ?? base.social?.facebook,
+        x: form.x ?? base.social?.x,
+        linkedin: form.linkedin ?? base.social?.linkedin,
+        instagram: form.instagram ?? base.social?.instagram,
+      }
+    };
+
+    try {
+      this.store.dispatch(updateUserProfile({ user: payload }));
+    } catch (e) {
+      this.toastr.error('Failed to update user profile');
+    }
+  }
+
+}

@@ -1,0 +1,719 @@
+<div class="rounded-lg border border-gray-200 bg-white shadow-theme-xs dark:border-gray-800 dark:bg-gray-900">
+  <div class="border-b border-gray-200 px-6 py-4 dark:border-gray-800">
+    <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Create New Order</h3>
+    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Fill in the details to create a new order</p>
+  </div>
+
+  <form [formGroup]="orderForm" (ngSubmit)="onSubmit()" class="space-y-6 p-6">
+    <!-- Order ID and User ID -->
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <!-- User ID Search - FIRST -->
+      <div>
+        <label for="userSearch" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+          User ID <span class="text-red-500">*</span>
+        </label>
+        <div class="relative">
+          <div class="relative">
+            <input
+              type="text"
+              id="userSearch"
+              [formControl]="userSearchControl"
+              (focus)="onUserSearchFocus()"
+              (blur)="onUserSearchBlur()"
+              placeholder="Search user by email, username, or ID..."
+              class="w-full rounded-lg border border-gray-300 bg-white py-2.5 pl-10 pr-4 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+            />
+            <svg class="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+          
+          @if (showUserDropdown && (filteredUsers$ | async); as users) {
+            @if (users.length > 0) {
+              <div class="absolute z-10 mt-1 max-h-60 w-full overflow-auto rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-800">
+                @for (user of users; track user._id) {
+                  <div
+                    (click)="selectUser(user)"
+                    class="cursor-pointer border-b border-gray-100 px-4 py-3 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-700/50"
+                  >
+                    <div class="flex items-start justify-between">
+                      <div class="flex-1">
+                        <p class="text-sm font-medium text-gray-900 dark:text-white">{{ user.fullName || user.username }}</p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">{{ user.email }}</p>
+                        @if (user.phone) {
+                          <p class="text-xs text-gray-500 dark:text-gray-400">📞 {{ user.phone }}</p>
+                        }
+                      </div>
+                      <span class="text-xs text-gray-400 dark:text-gray-500">{{ user._id }}</span>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          }
+        </div>
+
+        @if (selectedUser) {
+          <div class="mt-2 rounded-lg bg-green-50 px-3 py-2 dark:bg-green-900/20">
+            <div class="flex items-start gap-2">
+              <svg class="mt-0.5 h-4 w-4 flex-shrink-0 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+              </svg>
+              <div class="flex-1">
+                <p class="text-sm font-medium text-green-700 dark:text-green-300">{{ selectedUser.fullName || selectedUser.username }}</p>
+                <p class="text-xs text-green-600 dark:text-green-400">{{ selectedUser.email }}</p>
+                @if (selectedUser.phone) {
+                  <p class="text-xs text-green-600 dark:text-green-400">Phone: {{ selectedUser.phone }}</p>
+                }
+              </div>
+            </div>
+          </div>
+        }
+
+        <input type="hidden" formControlName="userId" />
+        @if (orderForm.get('userId')?.invalid && orderForm.get('userId')?.touched) {
+          <p class="mt-1 text-xs text-red-500">User ID is required</p>
+        }
+      </div>
+
+      <!-- Order ID Search - SECOND (Only shows orders for selected user) -->
+      <div>
+        <div class="mb-2 flex items-center justify-between">
+          <label for="orderIdSearch" class="block text-sm font-medium text-gray-700 dark:text-gray-300">
+            Order ID <span class="text-red-500">*</span>
+            @if (selectedUser) {
+              <span class="ml-2 text-xs text-blue-600 dark:text-blue-400">({{ selectedUser.fullName || selectedUser.username }}'s orders)</span>
+            }
+          </label>
+          <button
+            type="button"
+            (click)="generateUniqueOrderId()"
+            class="inline-flex items-center gap-1.5 rounded-md bg-green-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-1"
+          >
+            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+            </svg>
+            Generate New ID
+          </button>
+        </div>
+        <div class="relative">
+          <div class="relative">
+            <input
+              type="text"
+              id="orderIdSearch"
+              [formControl]="orderIdSearchControl"
+              (focus)="onOrderSearchFocus()"
+              (blur)="onOrderSearchBlur()"
+              [placeholder]="selectedUser ? 'Search orders for selected user or generate new ID' : 'Generate new Order ID'"
+              class="w-full rounded-lg border border-gray-300 bg-white py-2.5 pl-10 pr-4 text-sm text-gray-900 placeholder-gray-400 uppercase focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+            />
+            <svg class="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+          
+          @if (showOrderDropdown && (filteredOrders$ | async); as orders) {
+            @if (orders.length > 0) {
+              <div class="absolute z-10 mt-1 max-h-60 w-full overflow-auto rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-800">
+                @for (order of orders; track order._id) {
+                  <div
+                    (click)="selectOrder(order)"
+                    class="cursor-pointer border-b border-gray-100 px-4 py-3 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-700/50"
+                  >
+                    <p class="text-sm font-medium text-gray-900 dark:text-white">{{ order.orderId }}</p>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">Status: {{ order.status }} | Amount: {{ order.currency }} {{ order.totalAmount }}</p>
+                  </div>
+                }
+              </div>
+            } @else if (selectedUser) {
+              <div class="absolute z-10 mt-1 w-full rounded-lg border border-gray-200 bg-white px-4 py-3 shadow-lg dark:border-gray-700 dark:bg-gray-800">
+                <p class="text-sm text-gray-500 dark:text-gray-400">No orders found for this user</p>
+              </div>
+            }
+          }
+        </div>
+
+        @if (selectedOrder) {
+          <div class="mt-2 flex items-center gap-2 rounded-lg bg-green-50 px-3 py-2 dark:bg-green-900/20">
+            <svg class="h-4 w-4 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+            </svg>
+            <span class="text-sm text-green-700 dark:text-green-300">Selected: {{ selectedOrder.orderId }}</span>
+          </div>
+        }
+
+        @if (!selectedUser) {
+          <div class="mt-2 rounded-lg bg-amber-50 px-3 py-2 dark:bg-amber-900/20">
+            <p class="text-xs text-amber-700 dark:text-amber-300">⚠️ Please select a user first to see their orders</p>
+          </div>
+        }
+
+        <input type="hidden" formControlName="orderId" />
+        
+        @if (isCheckingOrderId()) {
+          <div class="mt-2 flex items-center gap-2 text-xs text-blue-600 dark:text-blue-400">
+            <svg class="h-3.5 w-3.5 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <span>Checking availability...</span>
+          </div>
+        }
+        
+        @if (!isCheckingOrderId() && orderIdExists() && orderForm.get('orderId')?.value) {
+          <div class="mt-2 rounded-lg bg-red-50 px-3 py-2 dark:bg-red-900/20">
+            <div class="flex items-center gap-2">
+              <svg class="h-4 w-4 text-red-600 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+              </svg>
+              <p class="text-xs text-red-700 dark:text-red-300">This Order ID already exists. Please use a unique ID.</p>
+            </div>
+          </div>
+        }
+        
+        @if (!isCheckingOrderId() && !orderIdExists() && orderForm.get('orderId')?.value && orderForm.get('orderId')?.value.length >= 3) {
+          <div class="mt-2 rounded-lg bg-green-50 px-3 py-2 dark:bg-green-900/20">
+            <div class="flex items-center gap-2">
+              <svg class="h-4 w-4 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+              </svg>
+              <p class="text-xs text-green-700 dark:text-green-300">Order ID is available!</p>
+            </div>
+          </div>
+        }
+        
+        @if (orderForm.get('orderId')?.invalid && orderForm.get('orderId')?.touched) {
+          <p class="mt-1 text-xs text-red-500">Order ID is required and must contain only uppercase letters, numbers, and hyphens</p>
+        }
+      </div>
+    </div>
+
+    <!-- Items Section -->
+    <div class="rounded-lg border border-gray-200 p-4 dark:border-gray-700">
+      <div class="mb-4 flex items-center justify-between">
+        <h4 class="text-sm font-semibold text-gray-900 dark:text-white">Order Items <span class="text-red-500">*</span></h4>
+        <button
+          type="button"
+          (click)="addItem()"
+          class="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-3 py-2 text-sm font-medium text-white hover:bg-brand-600"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" fill="none">
+            <path d="M5 10H15M10 5V15" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+          Add Item
+        </button>
+      </div>
+
+      @if (items.length === 0) {
+        <p class="text-sm text-gray-500 dark:text-gray-400">No items added yet</p>
+      }
+
+      <div formArrayName="items" class="space-y-4">
+        @for (item of items.controls; track $index; let i = $index) {
+          <div [formGroupName]="i" class="rounded-lg border border-gray-200 p-4 dark:border-gray-700">
+            <div class="mb-3 flex items-center justify-between">
+              <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Item {{ i + 1 }}</span>
+              @if (items.length > 1) {
+                <button
+                  type="button"
+                  (click)="removeItem(i)"
+                  class="text-red-600 hover:text-red-700"
+                >
+                  <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                  </svg>
+                </button>
+              }
+            </div>
+
+            <!-- Product Search -->
+            <div class="mb-3">
+              <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                Search Product <span class="text-blue-600 dark:text-blue-400">(Auto-fills SKU, Title, Price)</span>
+              </label>
+              <div class="relative">
+                <div class="relative">
+                  <input
+                    type="text"
+                    [formControl]="productSearchControls[i]"
+                    (focus)="onProductSearchFocus(i)"
+                    (blur)="onProductSearchBlur(i)"
+                    placeholder="Search by product name or SKU..."
+                    class="w-full rounded-lg border border-gray-300 bg-white py-2 pl-10 pr-4 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+                  />
+                  <svg class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  </svg>
+                </div>
+
+                @if (showProductDropdown[i] && (filteredProducts[i] | async); as products) {
+                  @if (products.length > 0) {
+                    <div class="absolute z-10 mt-1 max-h-60 w-full overflow-auto rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-800">
+                      @for (product of products; track product._id) {
+                        <div class="border-b border-gray-100 dark:border-gray-700">
+                          @if (product.variants && product.variants.length > 0) {
+                            <!-- Product with variants -->
+                            <div class="px-3 py-2 text-xs font-medium text-gray-500 dark:text-gray-400">{{ product.title }}</div>
+                            @for (variant of product.variants; track variant._id; let vi = $index) {
+                              <div
+                                (click)="selectProduct(i, product, vi)"
+                                class="cursor-pointer px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-700/50"
+                              >
+                                <p class="text-sm font-medium text-gray-900 dark:text-white">{{ variant.sku }}</p>
+                                <p class="text-xs text-gray-500 dark:text-gray-400">
+                                  Price: {{ product.salePrice || product.price }} {{ variant.additionalPrice ? '+ ' + variant.additionalPrice : '' }}
+                                  @if (variant.attributes) {
+                                    <span class="ml-2">| Variant: {{ variant.attributes | json }}</span>
+                                  }
+                                </p>
+                              </div>
+                            }
+                          } @else {
+                            <!-- Product without variants -->
+                            <div
+                              (click)="selectProduct(i, product)"
+                              class="cursor-pointer px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700/50"
+                            >
+                              <p class="text-sm font-medium text-gray-900 dark:text-white">{{ product.title }}</p>
+                              <p class="text-xs text-gray-500 dark:text-gray-400">
+                                SKU: {{ product.slug }} | Price: {{ product.salePrice || product.price }}
+                              </p>
+                            </div>
+                          }
+                        </div>
+                      }
+                    </div>
+                  }
+                }
+              </div>
+
+              @if (selectedProducts[i]) {
+                <div class="mt-2 flex items-center gap-2 rounded-lg bg-green-50 px-2 py-1.5 dark:bg-green-900/20">
+                  <svg class="h-3.5 w-3.5 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                  </svg>
+                  <span class="text-xs text-green-700 dark:text-green-300">Selected: {{ selectedProducts[i]?.title }}</span>
+                </div>
+              }
+            </div>
+
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+              <div>
+                <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Product ID</label>
+                <input
+                  type="text"
+                  formControlName="productId"
+                  placeholder="Product ID (optional)"
+                  readonly
+                  class="w-full rounded-lg border border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none dark:border-gray-700 dark:bg-gray-700 dark:text-white"
+                />
+              </div>
+
+              <div>
+                <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">SKU *</label>
+                <input
+                  type="text"
+                  formControlName="sku"
+                  placeholder="Enter SKU or search product above"
+                  class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                  [class.border-red-500]="item.get('sku')?.invalid && item.get('sku')?.touched"
+                />
+                @if (item.get('sku')?.invalid && item.get('sku')?.touched) {
+                  <p class="mt-1 text-xs text-red-500">SKU is required</p>
+                }
+              </div>
+
+              <div>
+                <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Title *</label>
+                <input
+                  type="text"
+                  formControlName="title"
+                  placeholder="Enter title or search product above"
+                  class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                  [class.border-red-500]="item.get('title')?.invalid && item.get('title')?.touched"
+                />
+                @if (item.get('title')?.invalid && item.get('title')?.touched) {
+                  <p class="mt-1 text-xs text-red-500">Title is required</p>
+                }
+              </div>
+
+              <div>
+                <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Quantity *</label>
+                <input
+                  type="number"
+                  formControlName="qty"
+                  placeholder="Quantity"
+                  min="1"
+                  class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                  [class.border-red-500]="item.get('qty')?.invalid && item.get('qty')?.touched"
+                />
+                @if (item.get('qty')?.invalid && item.get('qty')?.touched) {
+                  <p class="mt-1 text-xs text-red-500">Quantity must be at least 1</p>
+                }
+              </div>
+
+              <div>
+                <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Unit Price *</label>
+                <input
+                  type="number"
+                  formControlName="unitPrice"
+                  placeholder="Unit price"
+                  min="0"
+                  step="0.01"
+                  class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                  [class.border-red-500]="item.get('unitPrice')?.invalid && item.get('unitPrice')?.touched"
+                />
+                @if (item.get('unitPrice')?.invalid && item.get('unitPrice')?.touched) {
+                  <p class="mt-1 text-xs text-red-500">Unit price must be 0 or greater</p>
+                }
+              </div>
+
+              <div>
+                <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Subtotal</label>
+                <div class="flex h-[42px] items-center rounded-lg border border-gray-300 bg-gray-50 px-3 dark:border-gray-700 dark:bg-gray-800">
+                  <span class="text-sm font-medium text-gray-900 dark:text-white">{{ getItemSubtotal(i).toFixed(2) }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Pricing Section -->
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div>
+        <label for="discount" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+          Discount
+        </label>
+        <input
+          type="number"
+          id="discount"
+          formControlName="discount"
+          placeholder="Discount amount"
+          min="0"
+          step="0.01"
+          class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+        />
+      </div>
+
+      <div>
+        <label for="shippingCharges" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+          Shipping Charges
+        </label>
+        <input
+          type="number"
+          id="shippingCharges"
+          formControlName="shippingCharges"
+          placeholder="Shipping charges"
+          min="0"
+          step="0.01"
+          class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+        />
+      </div>
+
+      <div>
+        <label for="currency" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+          Currency <span class="text-red-500">*</span>
+        </label>
+        <input
+          type="text"
+          id="currency"
+          formControlName="currency"
+          placeholder="USD"
+          class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+        />
+      </div>
+
+      <div>
+        <label for="paymentProvider" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+          Payment Method <span class="text-red-500">*</span>
+        </label>
+        <select
+          id="paymentProvider"
+          formControlName="paymentProvider"
+          class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+        >
+          <option value="cod">Cash on Delivery (COD)</option>
+          <option value="razorpay">Razorpay (Online Payment)</option>
+          <option value="stripe">Stripe (Online Payment)</option>
+        </select>
+        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+          Note: Online payment methods require backend API keys to be configured.
+        </p>
+      </div>
+    </div>
+
+    <!-- Address Section -->
+    <div formGroupName="address" class="rounded-lg border border-gray-200 p-4 dark:border-gray-700">
+      <div class="mb-4 flex items-center justify-between">
+        <h4 class="text-sm font-semibold text-gray-900 dark:text-white">Delivery Address</h4>
+        <button
+          type="button"
+          (click)="fetchIpAndLocation()"
+          [disabled]="isLoadingLocation()"
+          class="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+        >
+          @if (isLoadingLocation()) {
+            <svg class="h-4 w-4 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            Fetching...
+          } @else {
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            Auto-detect Location
+          }
+        </button>
+      </div>
+      
+      @if (locationData() && !locationData().error) {
+        <div class="mb-4 rounded-lg bg-blue-50 p-3 dark:bg-blue-900/20">
+          <div class="flex items-start gap-2">
+            <svg class="h-5 w-5 flex-shrink-0 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <div class="flex-1">
+              <p class="text-sm font-medium text-blue-900 dark:text-blue-100">Location Auto-detected</p>
+              <p class="mt-1 text-xs text-blue-700 dark:text-blue-300">
+                IP: {{ locationData().ip }} | {{ locationData().city }}, {{ locationData().region }}, {{ locationData().country_name }}
+                @if (locationData().country_calling_code) {
+                  <br>Country Code: {{ locationData().country_calling_code }}
+                }
+                @if (locationData().org) {
+                  <br>ISP: {{ locationData().org }}
+                }
+              </p>
+            </div>
+          </div>
+        </div>
+      }
+      
+      <div class="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div>
+          <label for="addressLabel" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+            Label
+          </label>
+          <input
+            type="text"
+            id="addressLabel"
+            formControlName="label"
+            placeholder="Home, Office, etc."
+            class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+          />
+        </div>
+
+        <div>
+          <label for="addressName" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+            Full Name <span class="text-red-500">*</span>
+          </label>
+          <input
+            type="text"
+            id="addressName"
+            formControlName="name"
+            placeholder="Recipient name"
+            class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+            [class.border-red-500]="address.get('name')?.invalid && address.get('name')?.touched"
+          />
+          @if (address.get('name')?.invalid && address.get('name')?.touched) {
+            <p class="mt-1 text-xs text-red-500">Name is required</p>
+          }
+        </div>
+      </div>
+
+      <div class="mb-4">
+        <label for="addressLine1" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+          Address Line 1 <span class="text-red-500">*</span>
+        </label>
+        <input
+          type="text"
+          id="addressLine1"
+          formControlName="line1"
+          placeholder="Street address"
+          class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+          [class.border-red-500]="address.get('line1')?.invalid && address.get('line1')?.touched"
+        />
+        @if (address.get('line1')?.invalid && address.get('line1')?.touched) {
+          <p class="mt-1 text-xs text-red-500">Address line 1 is required</p>
+        }
+      </div>
+
+      <div class="mb-4">
+        <label for="addressLine2" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+          Address Line 2
+        </label>
+        <input
+          type="text"
+          id="addressLine2"
+          formControlName="line2"
+          placeholder="Apartment, suite, etc. (optional)"
+          class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+        />
+      </div>
+
+      <div class="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <div>
+          <label for="addressCity" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+            City <span class="text-red-500">*</span>
+          </label>
+          <input
+            type="text"
+            id="addressCity"
+            formControlName="city"
+            placeholder="City"
+            class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+            [class.border-red-500]="address.get('city')?.invalid && address.get('city')?.touched"
+          />
+          @if (address.get('city')?.invalid && address.get('city')?.touched) {
+            <p class="mt-1 text-xs text-red-500">City is required</p>
+          }
+        </div>
+
+        <div>
+          <label for="addressState" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+            State <span class="text-red-500">*</span>
+          </label>
+          <input
+            type="text"
+            id="addressState"
+            formControlName="state"
+            placeholder="State"
+            class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+            [class.border-red-500]="address.get('state')?.invalid && address.get('state')?.touched"
+          />
+          @if (address.get('state')?.invalid && address.get('state')?.touched) {
+            <p class="mt-1 text-xs text-red-500">State is required</p>
+          }
+        </div>
+
+        <div>
+          <label for="addressCountry" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+            Country <span class="text-red-500">*</span>
+          </label>
+          <input
+            type="text"
+            id="addressCountry"
+            formControlName="country"
+            placeholder="Country"
+            class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+            [class.border-red-500]="address.get('country')?.invalid && address.get('country')?.touched"
+          />
+          @if (address.get('country')?.invalid && address.get('country')?.touched) {
+            <p class="mt-1 text-xs text-red-500">Country is required</p>
+          }
+        </div>
+
+        <div>
+          <label for="addressPincode" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+            Pincode <span class="text-red-500">*</span>
+          </label>
+          <input
+            type="text"
+            id="addressPincode"
+            formControlName="pincode"
+            placeholder="6-digit pincode"
+            maxlength="6"
+            class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+            [class.border-red-500]="address.get('pincode')?.invalid && address.get('pincode')?.touched"
+          />
+          @if (address.get('pincode')?.invalid && address.get('pincode')?.touched) {
+            <p class="mt-1 text-xs text-red-500">Valid 6-digit pincode is required</p>
+          }
+        </div>
+      </div>
+
+      <div>
+        <label for="addressPhone" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+          Phone (with country code) <span class="text-red-500">*</span>
+        </label>
+        <div class="relative">
+          <input
+            type="text"
+            id="addressPhone"
+            formControlName="phone"
+            placeholder="+1 1234567890"
+            class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+            [class.border-red-500]="address.get('phone')?.invalid && address.get('phone')?.touched"
+          />
+        </div>
+        @if (address.get('phone')?.invalid && address.get('phone')?.touched) {
+          <p class="mt-1 text-xs text-red-500">Phone number with country code is required</p>
+        }
+        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Example: +91 9876543210 or +1 2125551234</p>
+      </div>
+    </div>
+
+    <!-- Notes -->
+    <div>
+      <label for="notes" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+        Notes
+      </label>
+      <textarea
+        id="notes"
+        rows="3"
+        formControlName="notes"
+        placeholder="Additional notes or comments"
+        class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+      ></textarea>
+    </div>
+
+    <!-- Summary -->
+    <div class="rounded-lg bg-gray-50 p-4 dark:bg-gray-800">
+      <h4 class="mb-3 text-sm font-semibold text-gray-900 dark:text-white">Order Summary</h4>
+      <div class="space-y-2">
+        <div class="flex justify-between text-sm">
+          <span class="text-gray-700 dark:text-gray-300">Total Items:</span>
+          <span class="font-medium text-gray-900 dark:text-white">{{ getTotalQuantity() }}</span>
+        </div>
+        <div class="flex justify-between text-sm">
+          <span class="text-gray-700 dark:text-gray-300">Subtotal:</span>
+          <span class="font-medium text-gray-900 dark:text-white">{{ calculateSubtotal().toFixed(2) }}</span>
+        </div>
+        <div class="flex justify-between text-sm">
+          <span class="text-gray-700 dark:text-gray-300">Discount:</span>
+          <span class="font-medium text-gray-900 dark:text-white">- {{ (orderForm.get('discount')?.value || 0).toFixed(2) }}</span>
+        </div>
+        <div class="flex justify-between text-sm">
+          <span class="text-gray-700 dark:text-gray-300">Shipping:</span>
+          <span class="font-medium text-gray-900 dark:text-white">+ {{ (orderForm.get('shippingCharges')?.value || 0).toFixed(2) }}</span>
+        </div>
+        <div class="flex justify-between border-t border-gray-200 pt-2 dark:border-gray-700">
+          <span class="text-base font-semibold text-gray-900 dark:text-white">Total Amount:</span>
+          <span class="text-lg font-bold text-blue-600 dark:text-blue-400">{{ calculateTotal().toFixed(2) }} {{ orderForm.get('currency')?.value }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="flex items-center justify-end gap-3 border-t border-gray-200 pt-6 dark:border-gray-800">
+      <button
+        type="button"
+        (click)="cancel()"
+        class="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+      >
+        Cancel
+      </button>
+      <button
+        type="submit"
+        [disabled]="orderForm.invalid || isCreatingOrder() || orderIdExists()"
+        class="flex items-center gap-2 rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        @if (isCreatingOrder()) {
+          <svg class="h-5 w-5 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+          <span>Creating Order...</span>
+        } @else {
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+          </svg>
+          <span>Create Order</span>
+        }
+      </button>
+    </div>
+  </form>
+</div>

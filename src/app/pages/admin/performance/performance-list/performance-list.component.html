@@ -1,0 +1,127 @@
+<div class="p-6">
+      <div class="flex justify-between items-center mb-6">
+        <div>
+          <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Seller Performance</h1>
+          <p class="text-gray-600 dark:text-gray-400 mt-1">Monitor and analyze seller performance metrics</p>
+        </div>
+        <button (click)="exportReport()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+          Export Report
+        </button>
+      </div>
+
+      <!-- Summary Stats -->
+      <div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+          <div class="text-sm text-gray-500 dark:text-gray-400">Avg Rating</div>
+          <div class="text-2xl font-bold text-yellow-600 dark:text-yellow-400">{{ avgRating != null ? avgRating.toFixed(1) : '0.0' }} ⭐</div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+          <div class="text-sm text-gray-500 dark:text-gray-400">Top Performers</div>
+          <div class="text-2xl font-bold text-green-600 dark:text-green-400">{{ topPerformers }}</div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+          <div class="text-sm text-gray-500 dark:text-gray-400">Average</div>
+          <div class="text-2xl font-bold text-blue-600 dark:text-blue-400">{{ averagePerformers }}</div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+          <div class="text-sm text-gray-500 dark:text-gray-400">Needs Improvement</div>
+          <div class="text-2xl font-bold text-orange-600 dark:text-orange-400">{{ needsImprovement }}</div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+          <div class="text-sm text-gray-500 dark:text-gray-400">Poor Performance</div>
+          <div class="text-2xl font-bold text-red-600 dark:text-red-400">{{ poorPerformers }}</div>
+        </div>
+      </div>
+
+      <!-- Search & Filters -->
+      <div class="flex flex-wrap gap-4 mb-6">
+        <input type="text" [(ngModel)]="searchTerm" (ngModelChange)="filterPerformance()" placeholder="Search seller..." class="flex-1 px-4 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white">
+        <select [(ngModel)]="ratingFilter" (ngModelChange)="filterPerformance()" class="px-4 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white">
+          <option value="">All Ratings</option>
+          <option value="excellent">Excellent (4.5+)</option>
+          <option value="good">Good (3.5-4.5)</option>
+          <option value="fair">Fair (2.5-3.5)</option>
+          <option value="poor">Poor (<2.5)</option>
+        </select>
+        <select [(ngModel)]="periodFilter" (ngModelChange)="filterPerformance()" class="px-4 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white">
+          <option value="30">Last 30 Days</option>
+          <option value="90">Last 90 Days</option>
+          <option value="365">Last Year</option>
+        </select>
+      </div>
+
+      <!-- Loading State -->
+      <div *ngIf="loading" class="flex justify-center py-12">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+
+      <!-- Performance Table -->
+      <div *ngIf="!loading" class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
+        <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+          <thead class="bg-gray-50 dark:bg-gray-900/50">
+            <tr>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Rank</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Seller</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Rating</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Orders</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Fulfillment %</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Response Time</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Badge</th>
+              <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+            <tr *ngFor="let perf of performances; let i = index" class="hover:bg-gray-50 dark:hover:bg-gray-700/50">
+              <td class="px-6 py-4 whitespace-nowrap">
+                <span *ngIf="i < 3" class="text-lg">{{ i === 0 ? '🥇' : i === 1 ? '🥈' : '🥉' }}</span>
+                <span *ngIf="i >= 3" class="text-gray-600 dark:text-gray-400">#{{ i + 1 }}</span>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <div class="flex items-center">
+                  <div class="h-10 w-10 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
+                    <span class="text-sm font-medium text-blue-600 dark:text-blue-400">{{ getInitials(perf.storeName) }}</span>
+                  </div>
+                  <div class="ml-4">
+                    <div class="text-sm font-medium text-gray-900 dark:text-white">{{ perf.storeName }}</div>
+                    <div class="text-sm text-gray-500 dark:text-gray-400">{{ perf.sellerId }}</div>
+                  </div>
+                </div>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <div class="flex items-center">
+                  <span class="text-yellow-400 mr-1">★</span>
+                  <span class="text-gray-900 dark:text-white">{{ perf.metrics.rating != null ? perf.metrics.rating.toFixed(1) : '0.0' }}</span>
+                </div>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-gray-900 dark:text-white">
+                {{ perf.metrics.totalOrders || 0 | number }}
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <span [ngClass]="getFulfillmentClass(100 - (perf.metrics.cancellationRate || 0))">
+                  {{ 100 - (perf.metrics.cancellationRate || 0) }}%
+                </span>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-gray-900 dark:text-white">
+                {{ perf.metrics.avgResponseTime || 0 }}h
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <span *ngIf="perf.badges && perf.badges.length" [ngClass]="getBadgeClass(perf.badges[0].type)" class="px-2 py-1 text-xs rounded-full">
+                  {{ perf.badges[0].type }}
+                </span>
+                <span *ngIf="!perf.badges || !perf.badges.length" class="text-gray-400">-</span>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-right">
+                <a [routerLink]="['/dashboard/admin/performance', perf.sellerId]" class="text-blue-600 hover:text-blue-800 dark:text-blue-400">
+                  Details
+                </a>
+              </td>
+            </tr>
+            <tr *ngIf="performances.length === 0">
+              <td colspan="8" class="px-6 py-12 text-center text-gray-500 dark:text-gray-400">
+                No performance data found
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>

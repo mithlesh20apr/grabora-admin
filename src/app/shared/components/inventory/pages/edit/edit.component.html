@@ -1,0 +1,185 @@
+<div class="rounded-lg border border-gray-200 bg-white shadow-theme-xs dark:border-gray-800 dark:bg-gray-900">
+  <div class="border-b border-gray-200 px-6 py-4 dark:border-gray-800">
+    <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Edit Inventory Item</h3>
+    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Update the inventory details for SKU: {{ sku }}</p>
+  </div>
+
+  @if (isLoading) {
+    <div class="flex items-center justify-center p-12">
+      <div class="text-center">
+        <div class="mx-auto h-12 w-12 animate-spin rounded-full border-4 border-blue-600 border-t-transparent"></div>
+        <p class="mt-4 text-sm text-gray-500 dark:text-gray-400">Loading inventory data...</p>
+      </div>
+    </div>
+  } @else {
+    <form [formGroup]="inventoryForm" (ngSubmit)="onSubmit()" class="space-y-6 p-6">
+      <!-- SKU & Product -->
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div>
+          <label for="sku" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+            SKU <span class="text-red-500">*</span>
+          </label>
+          <input
+            type="text"
+            id="sku"
+            formControlName="sku"
+            class="w-full rounded-lg border border-gray-300 bg-gray-100 px-4 py-2.5 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+            readonly
+          />
+          <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">SKU cannot be changed after creation</p>
+        </div>
+
+        <div>
+          <label for="productId" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+            Product <span class="text-red-500">*</span>
+          </label>
+          <select
+            id="productId"
+            formControlName="productId"
+            class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+            [class.border-red-500]="inventoryForm.get('productId')?.invalid && inventoryForm.get('productId')?.touched"
+          >
+            <option value="">Select product</option>
+            @for (product of products$ | async; track product._id || product.id) {
+              <option [value]="product._id || product.id">{{ product.title }}</option>
+            }
+          </select>
+          @if (inventoryForm.get('productId')?.invalid && inventoryForm.get('productId')?.touched) {
+            <p class="mt-1 text-xs text-red-500">Product is required</p>
+          }
+        </div>
+      </div>
+
+      <!-- Stock Information -->
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div>
+          <label for="stock" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+            Total Stock <span class="text-red-500">*</span>
+          </label>
+          <input
+            type="number"
+            id="stock"
+            formControlName="stock"
+            placeholder="0"
+            min="0"
+            class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+            [class.border-red-500]="inventoryForm.get('stock')?.invalid && inventoryForm.get('stock')?.touched"
+          />
+          @if (inventoryForm.get('stock')?.invalid && inventoryForm.get('stock')?.touched) {
+            <p class="mt-1 text-xs text-red-500">Total stock is required</p>
+          }
+        </div>
+
+        <div>
+          <label for="reserved" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+            Reserved Stock
+          </label>
+          <input
+            type="number"
+            id="reserved"
+            formControlName="reserved"
+            placeholder="0"
+            min="0"
+            class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+          />
+        </div>
+
+        <div>
+          <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+            Available Stock
+          </label>
+          <div class="flex h-[42px] items-center rounded-lg border border-gray-300 bg-gray-50 px-4 text-sm font-medium text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
+            {{ (inventoryForm.get('stock')?.value || 0) - (inventoryForm.get('reserved')?.value || 0) }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Location -->
+      <div>
+        <label for="location" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+          Warehouse Location <span class="text-red-500">*</span>
+        </label>
+        <input
+          type="text"
+          id="location"
+          formControlName="location"
+          placeholder="e.g., Warehouse A - Shelf 12"
+          class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+          [class.border-red-500]="inventoryForm.get('location')?.invalid && inventoryForm.get('location')?.touched"
+        />
+        @if (inventoryForm.get('location')?.invalid && inventoryForm.get('location')?.touched) {
+          <p class="mt-1 text-xs text-red-500">Location is required</p>
+        }
+      </div>
+
+      <!-- Inventory Management Settings -->
+      <div class="rounded-lg border border-gray-200 p-4 dark:border-gray-700">
+        <h4 class="mb-4 text-sm font-semibold text-gray-900 dark:text-white">Inventory Settings</h4>
+        
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div>
+            <label for="reorderPoint" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              Reorder Point
+            </label>
+            <input
+              type="number"
+              id="reorderPoint"
+              formControlName="reorderPoint"
+              placeholder="10"
+              min="0"
+              class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+            />
+            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Alert when stock falls below this level</p>
+          </div>
+
+          <div>
+            <label for="maxStock" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              Maximum Stock
+            </label>
+            <input
+              type="number"
+              id="maxStock"
+              formControlName="maxStock"
+              placeholder="1000"
+              min="0"
+              class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+            />
+            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Maximum capacity for this item</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Notes -->
+      <div>
+        <label for="notes" class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+          Notes
+        </label>
+        <textarea
+          id="notes"
+          formControlName="notes"
+          rows="3"
+          placeholder="Additional notes or comments about this inventory item"
+          class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500"
+        ></textarea>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center justify-end gap-3 border-t border-gray-200 pt-6 dark:border-gray-800">
+        <button
+          type="button"
+          (click)="onCancel()"
+          class="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          [disabled]="inventoryForm.invalid"
+          class="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Update Inventory Item
+        </button>
+      </div>
+    </form>
+  }
+</div>

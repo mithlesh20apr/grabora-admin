@@ -1,0 +1,94 @@
+<div class="p-6">
+      <!-- Back Button -->
+      <a routerLink="/dashboard/admin/finance/wallets" class="inline-flex items-center text-blue-600 dark:text-blue-400 hover:underline mb-6">
+        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+        </svg>
+        Back to Wallets
+      </a>
+
+      <div *ngIf="loading" class="flex justify-center py-12">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+
+      <div *ngIf="!loading && wallet" class="space-y-6">
+        <!-- Header -->
+        <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+          <div class="flex justify-between items-start">
+            <div>
+              <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{{ wallet.sellerId.storeName }}'s Wallet</h1>
+              <p class="text-gray-600 dark:text-gray-400 mt-1">Wallet ID: {{ wallet._id }}</p>
+            </div>
+            <button (click)="initiateSettlement()" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
+              Initiate Settlement
+            </button>
+          </div>
+        </div>
+
+        <!-- Balance Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+            <div class="text-sm text-gray-500 dark:text-gray-400">Available Balance</div>
+            <div class="text-2xl font-bold text-green-600 dark:text-green-400">₹{{ wallet.availableBalance | number }}</div>
+          </div>
+          <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+            <div class="text-sm text-gray-500 dark:text-gray-400">Pending Balance</div>
+            <div class="text-2xl font-bold text-yellow-600 dark:text-yellow-400">₹{{ wallet.onHoldBalance | number }}</div>
+          </div>
+          <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+            <div class="text-sm text-gray-500 dark:text-gray-400">Total Earned</div>
+            <div class="text-2xl font-bold text-blue-600 dark:text-blue-400">₹{{ wallet.totalEarnings | number }}</div>
+          </div>
+          <div class="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+            <div class="text-sm text-gray-500 dark:text-gray-400">Total Withdrawn</div>
+            <div class="text-2xl font-bold text-gray-900 dark:text-white">₹{{ wallet.totalWithdrawn | number }}</div>
+          </div>
+        </div>
+
+        <!-- Transaction History -->
+        <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
+          <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+            <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Transaction History</h3>
+          </div>
+          <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+            <thead class="bg-gray-50 dark:bg-gray-900/50">
+              <tr>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Date</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Type</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Description</th>
+                <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Amount</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+              <tr *ngFor="let txn of transactions" class="hover:bg-gray-50 dark:hover:bg-gray-700/50">
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                  {{ txn.createdAt | date:'short' }}
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                  <span [ngClass]="getTypeClass(txn.type)" class="px-2 py-1 text-xs rounded-full">
+                    {{ txn.type | titlecase }}
+                  </span>
+                </td>
+                <td class="px-6 py-4 text-sm text-gray-900 dark:text-white">
+                  {{ txn.reason }}
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-right">
+                  <span [ngClass]="txn.type === 'credit' ? 'text-green-600' : 'text-red-600'">
+                    {{ txn.type === 'credit' ? '+' : '-' }}₹{{ txn.amount | number }}
+                  </span>
+                </td>
+              </tr>
+              <tr *ngIf="transactions.length === 0">
+                <td colspan="4" class="px-6 py-12 text-center text-gray-500 dark:text-gray-400">
+                  No transactions found
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div *ngIf="!loading && !wallet" class="text-center py-12 bg-white dark:bg-gray-800 rounded-lg">
+        <p class="text-gray-500 dark:text-gray-400">Wallet not found</p>
+      </div>
+    </div>
